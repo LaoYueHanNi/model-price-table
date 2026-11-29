@@ -1,6 +1,6 @@
 {
-  "version": 147,
-  "updatedAt": 1795837088,
+  "version": 148,
+  "updatedAt": 1795868927,
   "currency": "RMB",
   "usdExchangeRate": 7,
   "models": [
@@ -1775,6 +1775,19 @@
       "contextTiers": [],
       "timeRules": [],
       "aliases": [],
+      "family": "glm"
+    },
+    {
+      "modelId": "glm-5.4",
+      "inputCostPerMillion": 8.0,
+      "outputCostPerMillion": 28.0,
+      "cacheReadCostPerMillion": 2.0,
+      "cacheCreationCostPerMillion": 0.0,
+      "dailySlots": [],
+      "contextTiers": [],
+      "timeRules": [],
+      "aliases": [],
+      "aliasPatterns": [],
       "family": "glm"
     },
     {
