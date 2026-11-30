@@ -81,6 +81,8 @@ test('the actual table resolves every ID and historical alias with variants kept
   }
   assert.equal(resolveModel(source.models, 'grok-4.7-high-fast')?.modelId, 'grok-4.7-fast');
   assert.equal(resolveModel(source.models, 'grok-4.7-high')?.modelId, 'grok-4.7');
+  assert.equal(resolveModel(source.models, 'grok-4.7-build')?.modelId, 'grok-4.7');
+  assert.equal(resolveModel(source.models, 'grok-4.7-build-fast'), undefined);
   assert.equal(resolveModel(source.models, 'gpt-5.1-codex-max-high')?.modelId, 'gpt-5.1-codex-max');
   assert.equal(resolveModel(source.models, 'grok-4.7-high-fast\n'), undefined);
 });

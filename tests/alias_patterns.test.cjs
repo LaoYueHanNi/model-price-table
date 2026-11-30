@@ -440,6 +440,20 @@ test('Grok Fast remains mandatory in both effort positions', () => {
   }
 });
 
+test('Grok 4.7 Build is the non-fast Grok 4.7 price', () => {
+  for (const variant of caseVariants('grok-4.7-build')) {
+    assert.deepEqual(patternHits(variant), ['grok-4.7'], variant);
+    assert.equal(resolveModel(variant, modelsWithoutAliases), 'grok-4.7', variant);
+  }
+  for (const unknown of [
+    'grok-4.7-build-fast', 'grok-4.7-build-high', 'grok-4.7-build-free',
+    'grok-4.7-builds', 'provider/grok-4.7-build', 'grok-4.7-build\n',
+  ]) {
+    assert.deepEqual(patternHits(unknown), [], JSON.stringify(unknown));
+    assert.equal(resolveModel(unknown, modelsWithoutAliases), null, JSON.stringify(unknown));
+  }
+});
+
 test('Grok 4.7 context suffix and DeepSeek V4.1 Flash dated alias resolve', () => {
   for (const [name, modelId] of [
     ['grok-4.7@256k', 'grok-4.7'],

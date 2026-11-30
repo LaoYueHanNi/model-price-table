@@ -1,6 +1,6 @@
 {
-  "version": 148,
-  "updatedAt": 1795868927,
+  "version": 149,
+  "updatedAt": 1796024320,
   "currency": "RMB",
   "usdExchangeRate": 7,
   "models": [
@@ -2888,7 +2888,8 @@
       "aliasPatterns": [
         "^grok-4\\.7(-(low|medium|high|xhigh))?$",
         "^cursor-grok-4\\.7(-(low|medium|high|xhigh))?$",
-        "^grok-4\\.7\\@256k$"
+        "^grok-4\\.7\\@256k$",
+        "^grok-4\\.7-build$"
       ],
       "family": "spacex-ai"
     },
