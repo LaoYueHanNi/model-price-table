@@ -133,6 +133,7 @@ export function ruleLabel(label: string, language: Language) {
   if (language === 'zh') return label;
   if (labels[label]) return labels[label];
   if (/^\d{4}-\d{2}-\d{2} 缓存降价前$/.test(label)) return `Before cache price reduction (${label.slice(0, 10)})`;
+  if (/^\d{4}-\d{2}-\d{2} 缓存命中价调整前$/.test(label)) return `Before cache-hit price adjustment (${label.slice(0, 10)})`;
   if (/^\d{4}-\d{2}-\d{2} 调价前$/.test(label)) return `Before price change (${label.slice(0, 10)})`;
   return label;
 }

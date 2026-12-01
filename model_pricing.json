@@ -1,6 +1,6 @@
 {
-  "version": 149,
-  "updatedAt": 1796024320,
+  "version": 150,
+  "updatedAt": 1796137216,
   "currency": "RMB",
   "usdExchangeRate": 7,
   "models": [
@@ -3911,15 +3911,29 @@
       "family": "step"
     },
     {
-      "modelId": "step-5-preview",
+      "modelId": "step-5",
       "inputCostPerMillion": 7.0,
       "outputCostPerMillion": 20.0,
-      "cacheReadCostPerMillion": 0.35,
+      "cacheReadCostPerMillion": 0.7,
       "cacheCreationCostPerMillion": 0.0,
       "dailySlots": [],
       "contextTiers": [],
-      "timeRules": [],
+      "timeRules": [
+        {
+          "label": "2026-10-14 缓存命中价调整前",
+          "startTime": 0,
+          "endTime": 1791908999,
+          "inputCostPerMillion": 7.0,
+          "outputCostPerMillion": 20.0,
+          "cacheReadCostPerMillion": 0.35,
+          "cacheCreationCostPerMillion": 0.0,
+          "contextTiers": []
+        }
+      ],
       "aliases": [],
+      "aliasPatterns": [
+        "^step-5-preview$"
+      ],
       "family": "step"
     },
     {

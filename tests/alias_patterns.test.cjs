@@ -454,6 +454,24 @@ test('Grok 4.7 Build is the non-fast Grok 4.7 price', () => {
   }
 });
 
+test('Step 5 keeps its preview name as an alias after going GA', () => {
+  for (const variant of caseVariants('step-5')) {
+    assert.deepEqual(patternHits(variant), [], variant);
+    assert.equal(resolveModel(variant, modelsWithoutAliases), 'step-5', variant);
+  }
+  for (const variant of caseVariants('step-5-preview')) {
+    assert.deepEqual(patternHits(variant), ['step-5'], variant);
+    assert.equal(resolveModel(variant, modelsWithoutAliases), 'step-5', variant);
+  }
+  for (const unknown of [
+    'step-5-preview-high', 'step-5-preview-fast', 'step-5-preview-2601',
+    'provider/step-5-preview', 'step-5-preview\n', 'step5', 'step-5-preview@256k',
+  ]) {
+    assert.deepEqual(patternHits(unknown), [], JSON.stringify(unknown));
+    assert.equal(resolveModel(unknown, modelsWithoutAliases), null, JSON.stringify(unknown));
+  }
+});
+
 test('Grok 4.7 context suffix and DeepSeek V4.1 Flash dated alias resolve', () => {
   for (const [name, modelId] of [
     ['grok-4.7@256k', 'grok-4.7'],
