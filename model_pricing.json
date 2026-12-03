@@ -1,6 +1,6 @@
 {
-  "version": 152,
-  "updatedAt": 1796280065,
+  "version": 153,
+  "updatedAt": 1796303853,
   "currency": "RMB",
   "usdExchangeRate": 7,
   "calendars": {
@@ -161,6 +161,19 @@
       "aliasPatterns": [
         "^minimax-m3\\.1-flash-preview$"
       ],
+      "family": "minimax"
+    },
+    {
+      "modelId": "MiniMax-M4",
+      "inputCostPerMillion": 5.0,
+      "outputCostPerMillion": 20.0,
+      "cacheReadCostPerMillion": 0.3,
+      "cacheCreationCostPerMillion": 0.0,
+      "dailySlots": [],
+      "contextTiers": [],
+      "timeRules": [],
+      "aliases": [],
+      "aliasPatterns": [],
       "family": "minimax"
     },
     {
