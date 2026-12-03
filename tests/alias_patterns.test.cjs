@@ -820,3 +820,26 @@ test('unknown prefixes, suffixes, versions and punctuation do not match in any c
     }
   }
 });
+
+test('Amazon Ergo 1.0 resolves its global identity and rejects the pricier US profile', () => {
+  // AWS lists the global cross-Region profile at $1/$3 per 1M tokens; the US
+  // profile costs 10% more, so it must not borrow the global entry.
+  for (const name of [
+    'ergo', 'ergo-1.0', 'amazon-ergo-1.0', 'amazon.ergo-1.0', 'global.amazon.ergo-1.0',
+  ]) {
+    for (const variant of caseVariants(name)) {
+      assert.deepEqual(patternHits(variant), ['Ergo-1.0'], variant);
+      assert.equal(resolveModel(variant, modelsWithoutAliases), 'Ergo-1.0', variant);
+    }
+  }
+  for (const name of [
+    'us.amazon.ergo-1.0', 'amazon.ergo-1.0-us', 'ergo-2', 'ergo-1.0-turbo',
+    'ergo-1.0-fast', 'ergo-1.0-high', 'ergo-1.0-preview', 'ergo-1.0\n',
+    'provider/ergo-1.0', 'global.amazon.ergo-2.0',
+  ]) {
+    for (const variant of caseVariants(name)) {
+      assert.deepEqual(patternHits(variant), [], JSON.stringify(variant));
+      assert.equal(resolveModel(variant, modelsWithoutAliases), null, JSON.stringify(variant));
+    }
+  }
+});

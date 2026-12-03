@@ -1,6 +1,6 @@
 {
-  "version": 151,
-  "updatedAt": 1796275295,
+  "version": 152,
+  "updatedAt": 1796280065,
   "currency": "RMB",
   "usdExchangeRate": 7,
   "calendars": {
@@ -4496,6 +4496,25 @@
         "^mai-code-2(-(low|medium|high|xhigh|max))?-flash$"
       ],
       "family": "microsoft"
+    },
+    {
+      "modelId": "Ergo-1.0",
+      "inputCostPerMillion": 7.0,
+      "outputCostPerMillion": 21.0,
+      "cacheReadCostPerMillion": 0.21,
+      "cacheCreationCostPerMillion": 8.75,
+      "dailySlots": [],
+      "contextTiers": [],
+      "timeRules": [],
+      "aliases": [],
+      "aliasPatterns": [
+        "^ergo$",
+        "^ergo-1\\.0$",
+        "^amazon-ergo-1\\.0$",
+        "^amazon\\.ergo-1\\.0$",
+        "^global\\.amazon\\.ergo-1\\.0$"
+      ],
+      "family": "amazon"
     }
   ],
   "families": [
@@ -4578,6 +4597,10 @@
     {
       "id": "baidu",
       "label": "百度"
+    },
+    {
+      "id": "amazon",
+      "label": "Amazon"
     }
   ]
 }
