@@ -3,13 +3,14 @@ export type Currency = 'RMB' | 'USD';
 export const costFields = ['inputCostPerMillion', 'outputCostPerMillion', 'cacheReadCostPerMillion', 'cacheCreationCostPerMillion'] as const;
 export type CostField = typeof costFields[number];
 export type Costs = Record<CostField, number>;
-export type DailySlot = Costs & { label: string; windows: { startMinute: number; endMinute: number }[]; daysOfWeek?: number[] };
+export type PricingCalendar = { label?: string; timeZone?: string; offDays?: string[]; workDays?: string[] };
+export type DailySlot = Costs & { label: string; windows: { startMinute: number; endMinute: number }[]; daysOfWeek?: number[]; calendar?: string };
 export type PricingNode = Costs & { dailySlots?: DailySlot[] };
 export type ContextTier = PricingNode & { threshold: number };
 export type Container = PricingNode & { contextTiers?: ContextTier[] };
 export type TimeRule = Container & { label: string; startTime: number; endTime: number };
 export type Model = Container & { modelId: string; family?: string; timeRules?: TimeRule[]; aliases?: string[]; aliasPatterns?: string[] };
-export type PricingTable = { version: number; updatedAt: number; currency: 'RMB'; usdExchangeRate?: number; families?: { id: string; label?: string }[]; models: Model[] };
+export type PricingTable = { version: number; updatedAt: number; currency: 'RMB'; usdExchangeRate?: number; families?: { id: string; label?: string }[]; calendars?: Record<string, PricingCalendar>; models: Model[] };
 export const TIME_ZONE = 'Asia/Shanghai';
 
 export function activeContainer(model: Model, unixSeconds: number): Container {
@@ -25,22 +26,36 @@ export function contextNodes(container: Container) {
 }
 
 const clockFormatter = new Intl.DateTimeFormat('en-US', { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit', weekday: 'short', hourCycle: 'h23' });
+const dateKeyFormatter = new Intl.DateTimeFormat('en-US', { timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' });
 const isoWeekdays: Record<string, number> = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 };
 export function chinaClock(unixSeconds: number) {
   const parts = Object.fromEntries(clockFormatter.formatToParts(new Date(unixSeconds * 1000)).map(part => [part.type, part.value]));
   return { minute: Number(parts.hour) * 60 + Number(parts.minute), weekday: isoWeekdays[parts.weekday!]! };
 }
 
-export function slotMatches(slot: DailySlot, unixSeconds: number) {
-  const { minute, weekday } = chinaClock(unixSeconds);
-  return (slot.daysOfWeek ?? [1, 2, 3, 4, 5, 6, 7]).includes(weekday)
-    && slot.windows.some(window => window.startMinute <= minute && minute < window.endMinute);
+export function chinaDateKey(unixSeconds: number): string {
+  const parts = Object.fromEntries(dateKeyFormatter.formatToParts(new Date(unixSeconds * 1000)).map(part => [part.type, part.value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
-export function resolvePrice(model: Model, unixSeconds: number, contextSize: number): PricingNode {
+export function slotMatches(slot: DailySlot, unixSeconds: number, calendars?: Record<string, PricingCalendar>) {
+  const { minute, weekday } = chinaClock(unixSeconds);
+  const calendar = slot.calendar ? calendars?.[slot.calendar] : undefined;
+  let dayActive: boolean;
+  if (calendar) {
+    const dayKey = chinaDateKey(unixSeconds);
+    if (calendar.offDays?.includes(dayKey)) return false;
+    dayActive = calendar.workDays?.includes(dayKey) ? true : (slot.daysOfWeek ?? [1, 2, 3, 4, 5, 6, 7]).includes(weekday);
+  } else {
+    dayActive = (slot.daysOfWeek ?? [1, 2, 3, 4, 5, 6, 7]).includes(weekday);
+  }
+  return dayActive && slot.windows.some(window => window.startMinute <= minute && minute < window.endMinute);
+}
+
+export function resolvePrice(model: Model, unixSeconds: number, contextSize: number, calendars?: Record<string, PricingCalendar>): PricingNode {
   const container = activeContainer(model, unixSeconds);
   const selected = contextNodes(container).filter(node => node.minimum <= contextSize).at(-1)!.node;
-  return (selected.dailySlots ?? []).find(slot => slotMatches(slot, unixSeconds)) ?? selected;
+  return (selected.dailySlots ?? []).find(slot => slotMatches(slot, unixSeconds, calendars)) ?? selected;
 }
 
 export function foldAscii(value: string) {

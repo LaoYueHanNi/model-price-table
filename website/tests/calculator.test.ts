@@ -134,3 +134,14 @@ test('editing a normalized case does not change other cases or their source valu
   assert.ok(estimateCost(root, large.tokens, monday).total < estimateCost(root, high.tokens, monday).total);
   assert.ok(estimateCost(root, high.tokens, monday).total < estimateCost(root, low.tokens, monday).total);
 });
+
+test('cost estimates respect holiday calendars on weekday public holidays', () => {
+  const calendars = { 'cn-holidays': { offDays: ['2026-10-05'] } };
+  const peak: DailySlot = { label: 'peak', ...prices, outputCostPerMillion: 20, daysOfWeek: [1, 2, 3, 4, 5], calendar: 'cn-holidays', windows: [{ startMinute: 480, endMinute: 720 }] };
+  const model = { ...root, dailySlots: [peak] };
+  const holidayMonday = Date.parse('2026-10-05T09:00:00+08:00') / 1000;
+  const estimate = estimateCost(model, { ...zero, output: 1_000_000 }, holidayMonday, calendars);
+  assert.equal(estimate.slot, undefined);
+  assert.equal(estimate.total, 8);
+  assert.equal(estimateCost(model, { ...zero, output: 1_000_000 }, monday, calendars).total, 20);
+});

@@ -6,7 +6,7 @@ on:
       - 'website/**'
       - 'model_pricing.json'
       - 'model_pricing.schema.json'
-      - 'tests/alias_patterns.test.cjs'
+      - 'tests/*.test.cjs'
       - 'docs/decisions/**'
       - '.github/workflows/website.yml'
   push:
@@ -15,7 +15,7 @@ on:
       - 'website/**'
       - 'model_pricing.json'
       - 'model_pricing.schema.json'
-      - 'tests/alias_patterns.test.cjs'
+      - 'tests/*.test.cjs'
       - 'docs/decisions/**'
       - '.github/workflows/website.yml'
   workflow_dispatch:
@@ -39,7 +39,7 @@ jobs:
           cache-dependency-path: website/package-lock.json
       - run: npm ci
         working-directory: website
-      - run: node --test tests/alias_patterns.test.cjs
+      - run: node --test tests/alias_patterns.test.cjs tests/calendars.test.cjs
       - run: node docs/decisions/check.mjs
       - run: npm test
         working-directory: website

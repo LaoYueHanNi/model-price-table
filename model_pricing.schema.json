@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$comment": "Structural schema for model_pricing.json. Constraints that JSON Schema CANNOT express here and must be enforced by the consumer: (1) startMinute < endMinute in every window; (2) windows within one pricing node must not overlap and must not cross midnight; (3) a dailySlots node must not nest contextTiers; (4) date ranges of multiple timeRules in the same model must not overlap; (5) a matched tier uses only its own dailySlots (never the root peak price); (6) contextTier selection = largest threshold <= contextSize with contextSize = input + cacheRead; (7) two dailySlots whose daysOfWeek intersect must not have overlapping windows, and a slot without daysOfWeek applies to every day; (8) aliasPatterns must compile using the documented portable syntax, match the entire model name case-insensitively with the consumer-supplied ECMAScript i flag only, and preserve mandatory model identity components such as fast; (9) model identification uses globally staged exact modelId, exact aliases, then regex fallback (all three stages ignore ASCII letter case), with cross-model ambiguity reported as an error.",
+  "$comment": "Structural schema for model_pricing.json. Constraints that JSON Schema CANNOT express here and must be enforced by the consumer: (1) startMinute < endMinute in every window; (2) windows within one pricing node must not overlap and must not cross midnight; (3) a dailySlots node must not nest contextTiers; (4) date ranges of multiple timeRules in the same model must not overlap; (5) a matched tier uses only its own dailySlots (never the root peak price); (6) contextTier selection = largest threshold <= contextSize with contextSize = input + cacheRead; (7) two dailySlots that can apply on the same calendar date (by intersecting daysOfWeek or calendar workDays) must not have overlapping windows, and a slot without daysOfWeek applies to every day; (8) aliasPatterns must compile using the documented portable syntax, match the entire model name case-insensitively with the consumer-supplied ECMAScript i flag only, and preserve mandatory model identity components such as fast; (9) model identification uses globally staged exact modelId, exact aliases, then regex fallback (all three stages ignore ASCII letter case), with cross-model ambiguity reported as an error; (10) every dailySlot.calendar key must exist in top-level calendars, every offDays/workDays entry must be a real Gregorian YYYY-MM-DD date, offDays and workDays within one calendar must be disjoint, and date matching precedence is offDays (force all-day off-peak) > workDays (bypass daysOfWeek) > daysOfWeek.",
   "title": "model_pricing.json schema",
   "description": "LLM model pricing table. Currency RMB; unit price per million tokens. See README.md for the full specification.",
   "type": "object",
@@ -39,6 +39,15 @@
           "label": { "type": "string" }
         }
       }
+    },
+    "calendars": {
+      "type": "object",
+      "description": "Optional named holiday/exception calendars referenced by dailySlots[].calendar.",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z0-9-]+$"
+      },
+      "additionalProperties": { "$ref": "#/definitions/calendar" }
     },
     "models": {
       "type": "array",
@@ -184,10 +193,40 @@
           "items": { "type": "integer", "minimum": 1, "maximum": 7 },
           "description": "Optional ISO weekdays 1=Monday..7=Sunday this slot applies to. Omit = applies every day. The weekday is determined by the same clock used for windows."
         },
+        "calendar": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$",
+          "description": "Optional key in top-level calendars overriding daysOfWeek on specific dates: offDays forces all-day off-peak, workDays bypasses daysOfWeek."
+        },
         "inputCostPerMillion": { "type": "number", "minimum": 0 },
         "outputCostPerMillion": { "type": "number", "minimum": 0 },
         "cacheReadCostPerMillion": { "type": "number", "minimum": 0 },
         "cacheCreationCostPerMillion": { "type": "number", "minimum": 0 }
+      }
+    },
+    "calendar": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "label": { "type": "string", "minLength": 1 },
+        "timeZone": {
+          "type": "string",
+          "minLength": 1,
+          "default": "Asia/Shanghai",
+          "description": "Optional IANA time zone for matching calendar dates; defaults to Asia/Shanghai (UTC+08:00)."
+        },
+        "offDays": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+          "description": "Dates (YYYY-MM-DD) when slots referencing this calendar are forced off-peak all day (highest priority)."
+        },
+        "workDays": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+          "description": "Dates (YYYY-MM-DD) when slots referencing this calendar bypass daysOfWeek and apply their windows (unless listed in offDays)."
+        }
       }
     },
     "window": {

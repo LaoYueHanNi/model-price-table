@@ -9,7 +9,7 @@ This repository maintains **`model_pricing.json`**, a machine-readable pricing t
 ## Repository rules
 1. `model_pricing.json` is the **only source of truth** for model pricing.
 2. Currency: **RMB**. Unit price: **per million tokens**.
-3. Top-level fields: `version` (int), `updatedAt` (Unix seconds), `currency` (`"RMB"`), `usdExchangeRate` (number, RMB per USD, default `7`, used for USD-denominated pricing), optional `families`, and `models` (array of model entries).
+3. Top-level fields: `version` (int), `updatedAt` (Unix seconds), `currency` (`"RMB"`), `usdExchangeRate` (number, RMB per USD, default `7`, used for USD-denominated pricing), optional `families`, optional `calendars` (named holiday/exception calendars), and `models` (array of model entries).
 4. Every model entry requires `modelId` plus the four cost fields:
    - `inputCostPerMillion`
    - `outputCostPerMillion`
@@ -36,7 +36,7 @@ Constraints:
 - A node's own four prices are its **off-peak / other-time** price.
 - `dailySlots` is the node's peak-time override and **must not** nest another `contextTiers`.
 - Once a tier matches, only that tier's `dailySlots` apply (never borrow the root peak price).
-- `dailySlots.windows[]` use minutes of day `0..1440`, half-open interval `[start, end)`; windows within one pricing node must not overlap; a window may not cross midnight (split into two). A slot may carry optional `daysOfWeek` (ISO `1`=Monday … `7`=Sunday; omitted = every day); only slots whose `daysOfWeek` intersect must not have overlapping windows.
+- `dailySlots.windows[]` use minutes of day `0..1440`, half-open interval `[start, end)`; windows within one pricing node must not overlap; a window may not cross midnight (split into two). A slot may carry optional `daysOfWeek` (ISO `1`=Monday … `7`=Sunday; omitted = every day) and optional `calendar` (referencing a key in top-level `calendars`). Date matching precedence in `Asia/Shanghai` (or the calendar's `timeZone`): `calendar.offDays` forces all-day off-peak > `calendar.workDays` bypasses `daysOfWeek` > `daysOfWeek`. Every `dailySlots[].calendar` key must exist in `calendars`; every date in `offDays`/`workDays` must be a valid Gregorian `YYYY-MM-DD`; `offDays` and `workDays` within one calendar must be disjoint; slots that can apply on the same date must not have overlapping windows.
 - `dailySlots` may attach to: model root, any `contextTier`, or any `timeRule` root.
 - Multiple `timeRules` in the same model must not have overlapping date ranges.
 
@@ -49,7 +49,7 @@ Constraints:
 
 ## Update / release checklist
 1. Refresh `updatedAt` to the current Unix time in seconds on every data change. Bump `version` (increment the integer) **only when the change can affect pricing resolution** — consumers use `version` to decide whether to re-fetch the table:
-   - **Must bump**: adding/removing/renaming a `modelId`; adding/removing `aliases`; adding/removing/changing `aliasPatterns`; changing any of the four cost fields; adding/removing/changing `contextTiers`, `timeRules`, `dailySlots`; changing `usdExchangeRate`; changing model-identification semantics such as case sensitivity.
+   - **Must bump**: adding/removing/renaming a `modelId`; adding/removing `aliases`; adding/removing/changing `aliasPatterns`; changing any of the four cost fields; adding/removing/changing `contextTiers`, `timeRules`, `dailySlots`, `calendars`; changing `usdExchangeRate`; changing model-identification semantics such as case sensitivity.
    - **May skip bump** (refresh `updatedAt` only): changes that cannot affect which price a request resolves to, e.g. display-only fields such as `families[].label` or a model's `family` value/rename.
 2. Validate the JSON: parses cleanly, matches the schema, all ranges/types correct. Compile patterns, check all known IDs/aliases for case-insensitive collisions and cross-model matches, and run `node --test tests/alias_patterns.test.cjs` for model-identity isolation.
 3. If pricing semantics changed, update this guide and the README specs (both languages) plus the full example.

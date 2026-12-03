@@ -19,9 +19,10 @@ const zh = {
   basePeriod: '默认定价', outsidePeriods: '不在以下任何时间区间内时适用',
   context: '上下文范围', schedule: '适用时段', allDay: '全天', otherTimes: '其他时间',
   everyDay: '每天', weekdays: '周一至周五', weekends: '周六、周日',
+  exclHolidays: '法定节假日除外', exclHolidaysInclWorkdays: '法定节假日除外、含调休', inclWorkdays: '含调休',
   days: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
   tokens: 'tokens', contextNote: '上下文 = 输入 tokens + 缓存读取 tokens；下限包含，上限不包含。',
-  slotsNote: '所有星期与每日时段均按 Asia/Shanghai（UTC+08:00）；时段包含开始、不包含结束。每个档位只使用自身的峰时规则。',
+  slotsNote: '所有星期、日期与每日时段均按 Asia/Shanghai（UTC+08:00）；时段包含开始、不包含结束。配置节假日日历的峰槽在法定节假日全天按非峰时计费。每个档位只使用自身的峰时规则。',
   periods: '全部价格时期', current: '当前适用', past: '已结束', future: '尚未开始',
   fromBeginning: '自记录起', through: '至', periodNote: '绝对时间区间包含起止时刻。命中时间规则后，使用该时期自己的上下文和峰时规则。',
   apiNames: 'API 名称与匹配规则', aliases: '兼容的历史名称', patterns: '完整名称匹配规则',
@@ -78,9 +79,10 @@ const en: { [K in keyof typeof zh]: typeof zh[K] } = {
   basePeriod: 'Default pricing', outsidePeriods: 'Applies outside all time ranges listed below',
   context: 'Context range', schedule: 'Schedule', allDay: 'All day', otherTimes: 'Other times',
   everyDay: 'Every day', weekdays: 'Mon–Fri', weekends: 'Sat–Sun',
+  exclHolidays: 'excl. public holidays', exclHolidaysInclWorkdays: 'excl. holidays, incl. make-up workdays', inclWorkdays: 'incl. make-up workdays',
   days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
   tokens: 'tokens', contextNote: 'Context = input tokens + cache-read tokens. Lower bounds are inclusive; upper bounds are exclusive.',
-  slotsNote: 'Weekdays and daily windows use Asia/Shanghai (UTC+08:00). Start times are inclusive; end times are exclusive. Each context band uses only its own peak rules.',
+  slotsNote: 'Weekdays, calendar dates, and daily windows use Asia/Shanghai (UTC+08:00). Start times are inclusive; end times are exclusive. Slots linked to a holiday calendar stay off-peak all day on listed public holidays. Each context band uses only its own peak rules.',
   periods: 'All price periods', current: 'Active now', past: 'Ended', future: 'Upcoming',
   fromBeginning: 'From the start of records', through: 'to', periodNote: 'Absolute time ranges include both endpoints. A matching period supplies its own context tiers and peak rules.',
   apiNames: 'API names & matching rules', aliases: 'Historical compatible names', patterns: 'Full-name matching patterns',
@@ -128,6 +130,7 @@ const labels: Record<string, string> = {
   '限时优惠价': 'Limited-time pricing', '原价': 'Original pricing',
   '工作日高峰时段': 'Weekday peak hours', '每日高峰时段': 'Daily peak hours',
   '高峰时段': 'Peak hours', '限时五折活动价': 'Limited-time 50% off promo',
+  '中国法定节假日': 'Chinese public holidays',
 };
 export function ruleLabel(label: string, language: Language) {
   if (language === 'zh') return label;

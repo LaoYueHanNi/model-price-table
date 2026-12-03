@@ -117,3 +117,23 @@ test('both languages cover all interface keys and existing rule labels', () => {
   }
   assert.equal(familyLabel('tencent', '腾讯', 'en'), 'Tencent');
 });
+
+test('holiday calendars override weekdays with offDays > workDays > daysOfWeek precedence', () => {
+  const calendars = {
+    'cn-holidays': { label: '中国法定节假日', timeZone: 'Asia/Shanghai', offDays: ['2026-10-01', '2026-10-05'] },
+    'with-makeup': { offDays: ['2026-10-01'], workDays: ['2026-10-10'] },
+  };
+  const holidaySlot: DailySlot = { ...slot, calendar: 'cn-holidays' };
+  const makeupSlot: DailySlot = { ...slot, calendar: 'with-makeup' };
+  assert.equal(slotMatches(holidaySlot, seconds('2026-10-01T09:00:00+08:00'), calendars), false);
+  assert.equal(slotMatches(holidaySlot, seconds('2026-10-05T09:00:00+08:00'), calendars), false);
+  assert.equal(slotMatches(holidaySlot, seconds('2026-10-10T09:00:00+08:00'), calendars), false);
+  assert.equal(slotMatches(holidaySlot, seconds('2026-10-08T09:00:00+08:00'), calendars), true);
+  assert.equal(slotMatches(makeupSlot, seconds('2026-10-10T09:00:00+08:00'), calendars), true);
+  assert.equal(slotMatches(holidaySlot, seconds('2026-10-01T09:00:00+08:00')), true);
+
+  const deepseek = source.models.find(entry => entry.modelId === 'deepseek-v4.1-flash')!;
+  assert.equal(resolvePrice(deepseek, seconds('2026-10-01T10:00:00+08:00'), 0, source.calendars).inputCostPerMillion, 1);
+  assert.equal(resolvePrice(deepseek, seconds('2026-10-10T10:00:00+08:00'), 0, source.calendars).inputCostPerMillion, 1);
+  assert.equal(resolvePrice(deepseek, seconds('2026-10-08T10:00:00+08:00'), 0, source.calendars).inputCostPerMillion, 2);
+});

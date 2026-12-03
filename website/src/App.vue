@@ -82,7 +82,7 @@ const rows = computed(() => {
   const prepared = models.map(model => {
     const container = activeContainer(model, now.value);
     const bands = contextNodes(container);
-    const estimate = calculatorUsage.value ? estimateCost(model, calculatorUsage.value, now.value) : undefined;
+    const estimate = calculatorUsage.value ? estimateCost(model, calculatorUsage.value, now.value, table.value?.calendars) : undefined;
     return { model, node: bands[0]!.node, hasTiers: bands.length > 1, hasPeak: bands.some(band => band.node.dailySlots?.length), estimate };
   });
   if (sort.value === 'name') prepared.sort((a, b) => a.model.modelId.localeCompare(b.model.modelId, 'en'));
@@ -245,7 +245,7 @@ onUnmounted(() => { request?.abort(); clearInterval(timer); window.removeEventLi
                   <td v-for="(field, index) in costFields" :key="field" class="numeric price-cell" :data-label="t(labels[index]!)"><span class="base-price" :aria-label="`${t('offPeak')} ${priceText(row.node[field], currency, rate)}`">{{ priceText(row.node[field], currency, rate) }}</span><span v-if="row.node.dailySlots?.length" class="peak-price" :aria-label="`${t('peak')} ${peakText(row.node, field, currency, rate)}`"><i></i>{{ peakText(row.node, field, currency, rate) }}</span></td>
                   <td v-if="showCalculator" class="numeric price-cell estimate-cell" :data-label="`${t('estimatedAmount')} (${currency})`"><span class="base-price">{{ row.estimate ? priceText(row.estimate.total, currency, rate) : '—' }}</span><small>{{ t('perUsage') }}</small></td>
                 </tr>
-                <tr v-if="opened.has(row.model.modelId)" class="details-row"><td :id="`details-${row.model.modelId}`" :colspan="showCalculator ? 6 : 5"><CostBreakdown v-if="row.estimate && calculatorUsage" :estimate="row.estimate" :usage="calculatorUsage" :language="language" :currency="currency" :rate="rate" /><ModelDetails :model="row.model" :language="language" :currency="currency" :rate="rate" :now="now" /></td></tr>
+                <tr v-if="opened.has(row.model.modelId)" class="details-row"><td :id="`details-${row.model.modelId}`" :colspan="showCalculator ? 6 : 5"><CostBreakdown v-if="row.estimate && calculatorUsage" :estimate="row.estimate" :usage="calculatorUsage" :language="language" :currency="currency" :rate="rate" /><ModelDetails :model="row.model" :calendars="table.calendars" :language="language" :currency="currency" :rate="rate" :now="now" /></td></tr>
               </template>
             </tbody>
           </table>

@@ -9,6 +9,40 @@ ajv.addFormat('regex', value => { try { new RegExp(value, 'i'); return true; } c
 const schemaValid = ajv.compile(schema);
 const fold = value => value.replace(/[A-Z]/g, letter => letter.toLowerCase());
 
+function isValidDateKey(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [y, m, d] = value.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() + 1 === m && dt.getUTCDate() === d;
+}
+
+function isoWeekdayOfDateKey(dayKey) {
+  const [y, m, d] = dayKey.split('-').map(Number);
+  const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  return weekday === 0 ? 7 : weekday;
+}
+
+function slotAppliesOnDate(slot, dayKey, calendars) {
+  const cal = slot.calendar ? calendars[slot.calendar] : undefined;
+  if (cal?.offDays?.includes(dayKey)) return false;
+  if (cal?.workDays?.includes(dayKey)) return true;
+  return (slot.daysOfWeek ?? [1, 2, 3, 4, 5, 6, 7]).includes(isoWeekdayOfDateKey(dayKey));
+}
+
+function slotsCanCoincide(left, right, calendars) {
+  const leftDays = left.daysOfWeek ?? [1, 2, 3, 4, 5, 6, 7];
+  const rightDays = right.daysOfWeek ?? [1, 2, 3, 4, 5, 6, 7];
+  if (rightDays.some(day => leftDays.includes(day))) return true;
+  const workDays = new Set([
+    ...(left.calendar ? calendars[left.calendar]?.workDays ?? [] : []),
+    ...(right.calendar ? calendars[right.calendar]?.workDays ?? [] : []),
+  ]);
+  for (const dayKey of workDays) {
+    if (slotAppliesOnDate(left, dayKey, calendars) && slotAppliesOnDate(right, dayKey, calendars)) return true;
+  }
+  return false;
+}
+
 export function validatePricing(table) {
   if (!schemaValid(table)) throw new Error(ajv.errorsText(schemaValid.errors, { separator: '\n' }));
   const fail = message => { throw new Error(message); };
@@ -18,11 +52,23 @@ export function validatePricing(table) {
   unique(table.models.map(model => fold(model.modelId)), 'models.modelId');
   unique((table.families ?? []).map(family => family.id), 'families.id');
   if (table.usdExchangeRate !== undefined && table.usdExchangeRate <= 0) fail('usdExchangeRate must be positive for currency conversion');
+  const calendars = table.calendars ?? {};
+  for (const [id, cal] of Object.entries(calendars)) {
+    const offDays = cal.offDays ?? [];
+    const workDays = cal.workDays ?? [];
+    for (const day of offDays) if (!isValidDateKey(day)) fail(`calendars.${id}.offDays: invalid calendar date ${day}`);
+    for (const day of workDays) if (!isValidDateKey(day)) fail(`calendars.${id}.workDays: invalid calendar date ${day}`);
+    const offSet = new Set(offDays);
+    for (const day of workDays) if (offSet.has(day)) fail(`calendars.${id}: ${day} cannot appear in both offDays and workDays`);
+  }
   const aliasOwners = new Map();
   const patterns = [];
   function nodeValid(node, path) {
     const slots = node.dailySlots ?? [];
     for (const slot of slots) {
+      if (slot.calendar !== undefined && !Object.prototype.hasOwnProperty.call(calendars, slot.calendar)) {
+        fail(`${path}: unknown calendar reference ${slot.calendar}`);
+      }
       for (const window of slot.windows) {
         if (window.startMinute >= window.endMinute) fail(`${path}: invalid daily window`);
       }
@@ -31,8 +77,7 @@ export function validatePricing(table) {
       for (let b = a; b < slots.length; b++) {
         const left = slots[a];
         const right = slots[b];
-        const days = left.daysOfWeek ?? [1, 2, 3, 4, 5, 6, 7];
-        if (!(right.daysOfWeek ?? [1, 2, 3, 4, 5, 6, 7]).some(day => days.includes(day))) continue;
+        if (!slotsCanCoincide(left, right, calendars)) continue;
         for (let i = 0; i < left.windows.length; i++) {
           for (let j = a === b ? i + 1 : 0; j < right.windows.length; j++) {
             const x = left.windows[i];

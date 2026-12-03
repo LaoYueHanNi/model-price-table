@@ -56,3 +56,25 @@ test('a zero exchange rate cannot reach the currency conversion UI', () => {
   const value = fixture(); value.usdExchangeRate = 0;
   assert.throws(() => validatePricing(value), /must be positive/);
 });
+
+test('calendar references, date validity, disjointness, and workDay overlap are validated', () => {
+  const unknownRef = fixture();
+  unknownRef.models[0].dailySlots = [{ ...daily([1, 2, 3, 4, 5]), calendar: 'missing-cal' }];
+  assert.throws(() => validatePricing(unknownRef), /unknown calendar reference/);
+
+  const badDate = fixture();
+  badDate.calendars = { demo: { offDays: ['2026-02-30'] } };
+  assert.throws(() => validatePricing(badDate), /invalid calendar date/);
+
+  const conflict = fixture();
+  conflict.calendars = { demo: { offDays: ['2026-10-01'], workDays: ['2026-10-01'] } };
+  assert.throws(() => validatePricing(conflict), /both offDays and workDays/);
+
+  const workDayOverlap = fixture();
+  workDayOverlap.calendars = { sat: { workDays: ['2026-10-10'] } };
+  workDayOverlap.models[0].dailySlots = [
+    { ...daily([1, 2, 3, 4, 5]), calendar: 'sat' },
+    daily([6]),
+  ];
+  assert.throws(() => validatePricing(workDayOverlap), /overlapping daily windows/);
+});

@@ -23,6 +23,13 @@ Run `npm ci` and `npm run dev` inside `website/`. See its README for validation,
   "currency": "RMB",
   "usdExchangeRate": 7,
   "families": [{ "id": "gpt", "label": "GPT" }],
+  "calendars": {
+    "cn-holidays": {
+      "label": "中国法定节假日",
+      "timeZone": "Asia/Shanghai",
+      "offDays": ["2026-10-01", "2026-10-02"]
+    }
+  },
   "models": [ /* ... */ ]
 }
 ```
@@ -34,6 +41,7 @@ Run `npm ci` and `npm run dev` inside `website/`. See its README for validation,
 | `currency` | Always `RMB` |
 | `usdExchangeRate` | USD exchange rate (RMB per 1 USD); used to derive USD-denominated prices. Default `7` |
 | `families` | Optional; model-family filter list |
+| `calendars` | Optional; named holiday/exception calendars referenced by `dailySlots[].calendar` |
 | `models` | Array of model pricing entries |
 
 ### USD-Denominated Pricing
@@ -153,6 +161,7 @@ Attached to: **model root** / **any contextTier** / **any timeRule root**.
     { "startMinute": 840, "endMinute": 1080 }
   ],
   "daysOfWeek": [1, 2, 3, 4, 5],
+  "calendar": "cn-holidays",
   "inputCostPerMillion": 20.0,
   "outputCostPerMillion": 120.0,
   "cacheReadCostPerMillion": 2.0,
@@ -164,14 +173,34 @@ Attached to: **model root** / **any contextTier** / **any timeRule root**.
 |------|------|
 | `windows[].startMinute` / `endMinute` | Minute of day `0..1440`, half-open interval `[start, end)` |
 | `daysOfWeek` | Optional; ISO weekdays `1`=Monday … `7`=Sunday this slot applies to; omit = every day |
+| `calendar` | Optional; key in top-level `calendars` overriding `daysOfWeek` on specific dates |
 | Four-dimension unit price | Peak-time price |
+
+### Holiday & Exception Calendars `calendars`
+
+Each calendar entry supports:
+
+| Field | Description |
+|------|------|
+| `label` | Optional display name (e.g. `中国法定节假日`) |
+| `timeZone` | Optional IANA time zone; defaults to `Asia/Shanghai` (UTC+08:00) |
+| `offDays` | Optional unique `YYYY-MM-DD` dates forced all-day off-peak (highest priority) |
+| `workDays` | Optional unique `YYYY-MM-DD` dates that bypass `daysOfWeek` and apply `windows` |
+
+Date matching precedence (using `YYYY-MM-DD` in the same clock as `windows`):
+
+1. If the date is in `calendar.offDays` → slot **does not match** (all-day off-peak)
+2. Else if the date is in `calendar.workDays` → **bypass `daysOfWeek`** and match `windows`
+3. Else fall back to `daysOfWeek` (omitted = every day) + `windows`
 
 Constraints:
 
-- `windows` of slots whose `daysOfWeek` intersect within the same pricing node **must not overlap**
+- `windows` of slots that can apply on the same calendar date (intersecting `daysOfWeek` or via `calendar.workDays`) within the same pricing node **must not overlap**
+- Every `dailySlots[].calendar` key must exist in top-level `calendars`; every date in `offDays`/`workDays` must be a valid Gregorian calendar date, and `offDays` and `workDays` within the same calendar must be disjoint
 - A single window may not cross midnight (split it in two, e.g. `22:00-24:00` + `00:00-02:00`)
 - A slot without `daysOfWeek` applies to every day; the weekday uses the same clock as `windows`
 - Empty array = all-day off-peak for that node
+- **Compatibility**: older consumers that ignore `calendar` gracefully fall back to `daysOfWeek`; DeepSeek's holiday off-peak policy populates only `offDays` so weekends stay off-peak even on statutory make-up workdays
 
 Minute conversion: `08:00 → 480`, `12:00 → 720`, `14:00 → 840`, `18:00 → 1080`.
 

@@ -1,20 +1,28 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { contextNodes, costFields, minuteText, priceText } from '../lib/pricing.ts';
-import type { Container, Currency, DailySlot, Language } from '../lib/pricing.ts';
+import type { Container, Currency, DailySlot, Language, PricingCalendar } from '../lib/pricing.ts';
 import { messages, ruleLabel, text } from '../lib/i18n.ts';
 
-const props = defineProps<{ container: Container; language: Language; currency: Currency; rate: number }>();
+const props = defineProps<{ container: Container; calendars?: Record<string, PricingCalendar>; language: Language; currency: Currency; rate: number }>();
 const t = (key: Parameters<typeof text>[1]) => text(props.language, key);
 const fields = ['input', 'output', 'cacheRead', 'cacheCreation'] as const;
 const nodes = computed(() => contextNodes(props.container));
 const number = (value: number) => new Intl.NumberFormat('en-US').format(value);
 function days(slot: DailySlot) {
   const values = [...(slot.daysOfWeek ?? [1, 2, 3, 4, 5, 6, 7])].sort();
-  if (values.length === 7) return t('everyDay');
-  if (values.join() === '1,2,3,4,5') return t('weekdays');
-  if (values.join() === '6,7') return t('weekends');
-  return values.map(day => messages[props.language].days[day - 1]).join(props.language === 'zh' ? '、' : ', ');
+  let base: string;
+  if (values.length === 7) base = t('everyDay');
+  else if (values.join() === '1,2,3,4,5') base = t('weekdays');
+  else if (values.join() === '6,7') base = t('weekends');
+  else base = values.map(day => messages[props.language].days[day - 1]).join(props.language === 'zh' ? '、' : ', ');
+  if (!slot.calendar) return base;
+  const cal = props.calendars?.[slot.calendar];
+  const hasOff = Boolean(cal?.offDays?.length);
+  const hasWork = Boolean(cal?.workDays?.length);
+  const note = hasOff && hasWork ? t('exclHolidaysInclWorkdays') : hasOff ? t('exclHolidays') : hasWork ? t('inclWorkdays') : undefined;
+  if (!note) return base;
+  return props.language === 'zh' ? `${base}（${note}）` : `${base} (${note})`;
 }
 </script>
 

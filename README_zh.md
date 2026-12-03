@@ -22,6 +22,13 @@ LLM 模型定价表 [`model_pricing.json`](./model_pricing.json)。
   "updatedAt": 1785460200,
   "currency": "RMB",
   "families": [{ "id": "gpt", "label": "GPT" }],
+  "calendars": {
+    "cn-holidays": {
+      "label": "中国法定节假日",
+      "timeZone": "Asia/Shanghai",
+      "offDays": ["2026-10-01", "2026-10-02"]
+    }
+  },
   "models": [ /* ... */ ]
 }
 ```
@@ -32,6 +39,7 @@ LLM 模型定价表 [`model_pricing.json`](./model_pricing.json)。
 | `updatedAt` | Unix 秒 |
 | `currency` | 固定 `RMB` |
 | `families` | 可选，模型家族筛选列表 |
+| `calendars` | 可选，命名节假日/例外日历映射，供 `dailySlots[].calendar` 引用 |
 | `models` | 模型定价数组 |
 
 ## 模型节点
@@ -141,6 +149,7 @@ LLM 模型定价表 [`model_pricing.json`](./model_pricing.json)。
     { "startMinute": 840, "endMinute": 1080 }
   ],
   "daysOfWeek": [1, 2, 3, 4, 5],
+  "calendar": "cn-holidays",
   "inputCostPerMillion": 20.0,
   "outputCostPerMillion": 120.0,
   "cacheReadCostPerMillion": 2.0,
@@ -152,14 +161,34 @@ LLM 模型定价表 [`model_pricing.json`](./model_pricing.json)。
 |------|------|
 | `windows[].startMinute` / `endMinute` | 当天分钟 `0..1440`，半开区间 `[start, end)` |
 | `daysOfWeek` | 可选，本槽适用的 ISO 星期几：`1`=周一 … `7`=周日；缺省 = 每天 |
+| `calendar` | 可选，引用顶层 `calendars` 中的日历键，对特定日期覆盖 `daysOfWeek` |
 | 四维单价 | 峰时价 |
+
+### 节假日/例外日历 `calendars`
+
+每个日历对象结构：
+
+| 字段 | 说明 |
+|------|------|
+| `label` | 可选，展示名（如 `中国法定节假日`） |
+| `timeZone` | 可选，IANA 时区，默认 `Asia/Shanghai`（UTC+08:00） |
+| `offDays` | 可选，去重 `YYYY-MM-DD` 日期列表；命中当日强制全天谷价（不进入峰槽，优先级最高） |
+| `workDays` | 可选，去重 `YYYY-MM-DD` 日期列表；命中当日跳过 `daysOfWeek` 直接按 `windows` 判定（如未来需要调休补班峰时） |
+
+日期匹配优先级（与 `windows` 同一时钟下取 `YYYY-MM-DD`）：
+
+1. 命中 `calendar.offDays` → **不进入峰槽**（全天谷价）
+2. 否则命中 `calendar.workDays` → **跳过 `daysOfWeek`**，按 `windows` 匹配
+3. 否则回退到 `daysOfWeek`（缺省 = 每天）+ `windows`
 
 约束：
 
-- 同一价格节点内，`daysOfWeek` 有交集的槽位其 windows **不得重叠**
+- 同一价格节点内，可能在同一日期生效的槽位（`daysOfWeek` 有交集，或通过 `calendar.workDays` 同日生效）其 windows **不得重叠**
+- 每个 `dailySlots[].calendar` 引用的键必须存在于顶层 `calendars` 中；`offDays` / `workDays` 内日期须为合法公历日且两者不得有交集
 - 不支持单窗口跨午夜（拆成两段，如 `22:00-24:00` + `00:00-02:00`）
 - 未写 `daysOfWeek` 的槽位按每天生效；星期几与 `windows` 使用同一时钟
 - 空数组 = 该节点全天谷价
+- **向后兼容**：不识别 `calendar` 字段的旧消费端自动退化为仅按 `daysOfWeek` 判断；DeepSeek 的非工作日免峰规则仅填写 `offDays`（周六、周日无论是否调休均保持全天谷价）
 
 分钟换算：`08:00 → 480`，`12:00 → 720`，`14:00 → 840`，`18:00 → 1080`。
 
