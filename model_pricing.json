@@ -1,6 +1,6 @@
 {
-  "version": 153,
-  "updatedAt": 1796303853,
+  "version": 154,
+  "updatedAt": 1796354780,
   "currency": "RMB",
   "usdExchangeRate": 7,
   "calendars": {
@@ -4170,6 +4170,19 @@
         "^qwen4\\.0-max-preview$",
         "^qwen4-max-preview$"
       ],
+      "family": "qwen"
+    },
+    {
+      "modelId": "qwen4-35b-a3b",
+      "inputCostPerMillion": 0.4,
+      "outputCostPerMillion": 2.4,
+      "cacheReadCostPerMillion": 0.02,
+      "cacheCreationCostPerMillion": 0.5,
+      "dailySlots": [],
+      "contextTiers": [],
+      "timeRules": [],
+      "aliases": [],
+      "aliasPatterns": [],
       "family": "qwen"
     },
     {
