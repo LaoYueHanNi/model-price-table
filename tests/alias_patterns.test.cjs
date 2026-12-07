@@ -843,3 +843,28 @@ test('Amazon Ergo 1.0 resolves its global identity and rejects the pricier US pr
     }
   }
 });
+
+test('SubQ Savant 1.4 resolves by its own model ID only', () => {
+  // Subquadratic publishes subq-savant-1.4 plus the moving subq-savant-latest
+  // alias, which follows future versions whose prices may differ. subq-preview
+  // and subq-1p2-medium were shut down on 2026-11-25, and the free OpenCode
+  // endpoint subq-savant-1.4-free is priced differently, so none of them may
+  // borrow this entry.
+  for (const variant of caseVariants('subq-savant-1.4')) {
+    assert.equal(resolveModel(variant), 'subq-savant-1.4', variant);
+    assert.equal(resolveModel(variant, modelsWithoutAliases), 'subq-savant-1.4', variant);
+    assert.deepEqual(patternHits(variant), [], variant);
+  }
+  for (const name of [
+    'subq-savant-latest', 'subq-preview', 'subq-1p2-medium',
+    'subq-savant-1.4-free', 'subq-savant', 'subq-savant-1.5', 'subq-savant-1.4-high',
+    'subq-savant-1.4-fast', 'subq-savant-1.4-mini', 'subq-savant-1.4-pro',
+    'provider/subq-savant-1.4', 'subq-savant-1.4\n', 'subq-savant-1.4\r\n',
+  ]) {
+    for (const variant of caseVariants(name)) {
+      assert.deepEqual(patternHits(variant), [], JSON.stringify(variant));
+      assert.equal(resolveModel(variant), null, JSON.stringify(variant));
+      assert.equal(resolveModel(variant, modelsWithoutAliases), null, JSON.stringify(variant));
+    }
+  }
+});

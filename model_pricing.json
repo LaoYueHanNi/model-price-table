@@ -1,6 +1,6 @@
 {
-  "version": 154,
-  "updatedAt": 1796354780,
+  "version": 155,
+  "updatedAt": 1796605111,
   "currency": "RMB",
   "usdExchangeRate": 7,
   "calendars": {
@@ -4541,6 +4541,19 @@
         "^global\\.amazon\\.ergo-1\\.0$"
       ],
       "family": "amazon"
+    },
+    {
+      "modelId": "subq-savant-1.4",
+      "inputCostPerMillion": 0.7,
+      "outputCostPerMillion": 3.5,
+      "cacheReadCostPerMillion": 0.07,
+      "cacheCreationCostPerMillion": 0.0,
+      "dailySlots": [],
+      "contextTiers": [],
+      "timeRules": [],
+      "aliases": [],
+      "aliasPatterns": [],
+      "family": "subquadratic"
     }
   ],
   "families": [
@@ -4627,6 +4640,10 @@
     {
       "id": "amazon",
       "label": "Amazon"
+    },
+    {
+      "id": "subquadratic",
+      "label": "Subquadratic"
     }
   ]
 }
