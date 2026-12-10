@@ -130,6 +130,7 @@ const labels: Record<string, string> = {
   '限时优惠价': 'Limited-time pricing', '原价': 'Original pricing',
   '工作日高峰时段': 'Weekday peak hours', '每日高峰时段': 'Daily peak hours',
   '高峰时段': 'Peak hours', '限时五折活动价': 'Limited-time 50% off promo',
+  '发布首周限免': 'Launch week free period',
   '中国法定节假日': 'Chinese public holidays',
 };
 export function ruleLabel(label: string, language: Language) {

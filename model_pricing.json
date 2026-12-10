@@ -1,6 +1,6 @@
 {
-  "version": 155,
-  "updatedAt": 1796605111,
+  "version": 156,
+  "updatedAt": 1796904000,
   "currency": "RMB",
   "usdExchangeRate": 7,
   "calendars": {
@@ -4554,6 +4554,54 @@
       "aliases": [],
       "aliasPatterns": [],
       "family": "subquadratic"
+    },
+    {
+      "modelId": "muse-ember-1.1",
+      "inputCostPerMillion": 0.49,
+      "outputCostPerMillion": 2.45,
+      "cacheReadCostPerMillion": 0.014,
+      "cacheCreationCostPerMillion": 0.0,
+      "dailySlots": [],
+      "contextTiers": [],
+      "timeRules": [
+        {
+          "label": "发布首周限免",
+          "startTime": 1796659200,
+          "endTime": 1797350399,
+          "inputCostPerMillion": 0.0,
+          "outputCostPerMillion": 0.0,
+          "cacheReadCostPerMillion": 0.0,
+          "cacheCreationCostPerMillion": 0.0,
+          "dailySlots": [],
+          "contextTiers": []
+        }
+      ],
+      "aliases": [],
+      "aliasPatterns": [
+        "^meta/muse-ember-1\\.1$"
+      ],
+      "family": "meta"
+    },
+    {
+      "modelId": "muse-ember-1.0",
+      "inputCostPerMillion": 0.7,
+      "outputCostPerMillion": 3.5,
+      "cacheReadCostPerMillion": 0.028,
+      "cacheCreationCostPerMillion": 0.0,
+      "dailySlots": [],
+      "contextTiers": [
+        {
+          "threshold": 200000,
+          "inputCostPerMillion": 2.1,
+          "outputCostPerMillion": 10.5,
+          "cacheReadCostPerMillion": 0.084,
+          "cacheCreationCostPerMillion": 0.0
+        }
+      ],
+      "timeRules": [],
+      "aliases": [],
+      "aliasPatterns": [],
+      "family": "meta"
     }
   ],
   "families": [

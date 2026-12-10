@@ -868,3 +868,32 @@ test('SubQ Savant 1.4 resolves by its own model ID only', () => {
     }
   }
 });
+
+test('Meta Muse Ember 1.1 and 1.0 keep separate identities across versions and variants', () => {
+  // Muse Ember 1.1 removed the >200K long-context surcharge and halved the
+  // cache read price, so 1.0 and 1.1 resolve to different prices and must
+  // never borrow each other; only the confirmed aggregator prefix is aliased.
+  for (const modelId of ['muse-ember-1.1', 'muse-ember-1.0']) {
+    for (const variant of caseVariants(modelId)) {
+      assert.equal(resolveModel(variant), modelId, variant);
+      assert.equal(resolveModel(variant, modelsWithoutAliases), modelId, variant);
+    }
+  }
+  for (const variant of caseVariants('meta/muse-ember-1.1')) {
+    assert.deepEqual(patternHits(variant), ['muse-ember-1.1'], variant);
+    assert.equal(resolveModel(variant, modelsWithoutAliases), 'muse-ember-1.1', variant);
+  }
+  for (const name of [
+    'muse-ember-1', 'muse-ember-1.2', 'muse-ember-1.1-free', 'muse-ember-1.1:free',
+    'muse-ember-1.1-fast', 'muse-ember-1.1-high', 'muse-ember-1.1-mini',
+    'muse-ember-1.0-fast', 'muse-ember-1.0-pro', 'muse-ember-1.0-preview',
+    'provider/muse-ember-1.1', 'meta/muse-ember-1.0', 'meta/muse-ember-1.1-fast',
+    'muse-ember-1.1\n', 'muse-ember-1.0\r\n',
+  ]) {
+    for (const variant of caseVariants(name)) {
+      assert.deepEqual(patternHits(variant), [], JSON.stringify(variant));
+      assert.equal(resolveModel(variant), null, JSON.stringify(variant));
+      assert.equal(resolveModel(variant, modelsWithoutAliases), null, JSON.stringify(variant));
+    }
+  }
+});

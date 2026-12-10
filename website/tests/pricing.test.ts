@@ -137,3 +137,14 @@ test('holiday calendars override weekdays with offDays > workDays > daysOfWeek p
   assert.equal(resolvePrice(deepseek, seconds('2026-10-10T10:00:00+08:00'), 0, source.calendars).inputCostPerMillion, 1);
   assert.equal(resolvePrice(deepseek, seconds('2026-10-08T10:00:00+08:00'), 0, source.calendars).inputCostPerMillion, 2);
 });
+
+test('Muse Ember 1.1 launch-week free rule and 1.0 long-context tier resolve from the table', () => {
+  const ember11 = source.models.find(entry => entry.modelId === 'muse-ember-1.1')!;
+  const ember10 = source.models.find(entry => entry.modelId === 'muse-ember-1.0')!;
+  // 1.1 is free through 2026-12-15 Asia/Shanghai and has no long-context tier.
+  assert.equal(resolvePrice(ember11, seconds('2026-12-10T12:00:00+08:00'), 1_000_000).inputCostPerMillion, 0);
+  assert.equal(resolvePrice(ember11, seconds('2026-12-16T00:00:00+08:00'), 1_000_000).inputCostPerMillion, 0.49);
+  // 1.0 keeps the >200K surcharge: the tier starts exactly at 200K tokens.
+  assert.equal(resolvePrice(ember10, seconds('2026-12-10T12:00:00+08:00'), 199_999).inputCostPerMillion, 0.7);
+  assert.equal(resolvePrice(ember10, seconds('2026-12-10T12:00:00+08:00'), 200_000).inputCostPerMillion, 2.1);
+});
