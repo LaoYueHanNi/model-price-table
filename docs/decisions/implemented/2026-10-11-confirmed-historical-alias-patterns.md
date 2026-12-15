@@ -8,6 +8,9 @@ Status: implemented
 
 ## Decision
 
+> [!NOTE]
+> 本决策原在替代方案中认为日期与基础名称不应合并为可选段、应逐项保留固定字面规则；这一取舍已于 2026-12-15 被 [DR: 将已确认同价的别名变体合并为有限正则](2026-12-15-merge-confirmed-alias-patterns.md) 部分取代。对未确认等价的历史名称，仍按本决策逐名称核对并保留固定范围。
+
 初次补齐三个名称使用：deepseek-v4-flash 的 `^deepseek-v4-flash(-0731)?$`、deepseek-v4.1-flash 的 `^deepseek-flash$`、ox-alpha 的 `^ox-alpha-free$`。deepseek-flash 明确属于 v4.1-flash，不归到 v4-flash。
 
 完整补齐阶段重新检查当前 JSON 与消费者的 v114 审计清单，确认剩余 70 个名称及原目标与本仓库审计一致；向 60 个模型追加 70 条首尾锚定的字面正则。只使用既存 aliases 的所属条目确定目标，不根据名称相似度推断同价。完整名称包括已确认的 provider 前缀、日期、free、preview、latest 和 tiered；Fast 基础名称映射到独立 Fast 模型。Claude-Fable-5.1、Claude-Opus-4.8 等模型追加基础 API 名规则，保留已有思考级别表达式。

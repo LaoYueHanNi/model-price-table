@@ -477,8 +477,10 @@ test('Grok 4.7 context suffix and DeepSeek V4.1 Flash dated alias resolve', () =
     ['grok-4.7@256k', 'grok-4.7'],
     ['deepseek-v41-flash-1017', 'deepseek-v4.1-flash'],
     ['deepseek-v4.1-flash-1017', 'deepseek-v4.1-flash'],
+    ['deepseek-v4-1-flash-1017', 'deepseek-v4.1-flash'],
     ['deepseek-v41-flash-1214', 'deepseek-v4.1-flash'],
     ['deepseek-v4.1-flash-1214', 'deepseek-v4.1-flash'],
+    ['deepseek-v4-1-flash-1214', 'deepseek-v4.1-flash'],
   ]) {
     for (const variant of caseVariants(name)) {
       assert.deepEqual(patternHits(variant), [modelId], variant);
@@ -491,6 +493,14 @@ test('Grok 4.7 context suffix and DeepSeek V4.1 Flash dated alias resolve', () =
       assert.deepEqual(patternHits(unknown), [], JSON.stringify(unknown));
       assert.equal(resolveModel(unknown, modelsWithoutAliases), null, JSON.stringify(unknown));
     }
+  }
+  for (const unknown of [
+    'deepseek-v4_1-flash-1017', 'deepseek-v4_1-flash-1214',
+    'deepseek-v4--1-flash-1017', 'deepseek-v4--1-flash-1214',
+    'deepseek-v4.1-flash-1O17', 'deepseek-v4.1-flash-1214-1017',
+  ]) {
+    assert.deepEqual(patternHits(unknown), [], JSON.stringify(unknown));
+    assert.equal(resolveModel(unknown, modelsWithoutAliases), null, JSON.stringify(unknown));
   }
 });
 

@@ -1,6 +1,6 @@
 {
-  "version": 158,
-  "updatedAt": 1797304458,
+  "version": 159,
+  "updatedAt": 1797322300,
   "currency": "RMB",
   "usdExchangeRate": 7,
   "calendars": {
@@ -1104,10 +1104,7 @@
       "aliasPatterns": [
         "^deepseek-flash$",
         "^deepseek-v4\\.1-flash-expires-on-0910$",
-        "^deepseek-v41-flash-1017$",
-        "^deepseek-v4\\.1-flash-1017$",
-        "^deepseek-v41-flash-1214$",
-        "^deepseek-v4\\.1-flash-1214$"
+        "^deepseek-v4(\\.|-)?1-flash-(1017|1214)$"
       ],
       "family": "deepseek"
     },
