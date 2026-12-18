@@ -1,6 +1,6 @@
 {
-  "version": 159,
-  "updatedAt": 1797322300,
+  "version": 161,
+  "updatedAt": 1797570908,
   "currency": "RMB",
   "usdExchangeRate": 7,
   "calendars": {
@@ -168,6 +168,19 @@
       "inputCostPerMillion": 5.0,
       "outputCostPerMillion": 20.0,
       "cacheReadCostPerMillion": 0.3,
+      "cacheCreationCostPerMillion": 0.0,
+      "dailySlots": [],
+      "contextTiers": [],
+      "timeRules": [],
+      "aliases": [],
+      "aliasPatterns": [],
+      "family": "minimax"
+    },
+    {
+      "modelId": "MiniMax-M4-Highspeed",
+      "inputCostPerMillion": 10.0,
+      "outputCostPerMillion": 40.0,
+      "cacheReadCostPerMillion": 0.6,
       "cacheCreationCostPerMillion": 0.0,
       "dailySlots": [],
       "contextTiers": [],
@@ -1684,6 +1697,19 @@
       "family": "google"
     },
     {
+      "modelId": "gemini-decision-2",
+      "inputCostPerMillion": 0.7,
+      "outputCostPerMillion": 0.0,
+      "cacheReadCostPerMillion": 0.0,
+      "cacheCreationCostPerMillion": 0.0,
+      "dailySlots": [],
+      "contextTiers": [],
+      "timeRules": [],
+      "aliases": [],
+      "aliasPatterns": [],
+      "family": "google"
+    },
+    {
       "modelId": "glm-4.5-air",
       "inputCostPerMillion": 0.8,
       "outputCostPerMillion": 2.0,
@@ -3175,6 +3201,21 @@
       "family": "tencent"
     },
     {
+      "modelId": "hydra-1-flash",
+      "inputCostPerMillion": 1.05,
+      "outputCostPerMillion": 3.5,
+      "cacheReadCostPerMillion": 0.21,
+      "cacheCreationCostPerMillion": 1.05,
+      "dailySlots": [],
+      "contextTiers": [],
+      "timeRules": [],
+      "aliases": [],
+      "aliasPatterns": [
+        "^perplexity/hydra-1-flash$"
+      ],
+      "family": "perplexity"
+    },
+    {
       "modelId": "kimi-k2-0905",
       "inputCostPerMillion": 3.85,
       "outputCostPerMillion": 15.4,
@@ -3627,6 +3668,36 @@
       "timeRules": [],
       "aliases": [],
       "family": "minimax"
+    },
+    {
+      "modelId": "mistral-5-flash",
+      "inputCostPerMillion": 1.47,
+      "outputCostPerMillion": 4.2,
+      "cacheReadCostPerMillion": 0.175,
+      "cacheCreationCostPerMillion": 0.0,
+      "dailySlots": [],
+      "contextTiers": [],
+      "timeRules": [],
+      "aliases": [],
+      "aliasPatterns": [
+        "^mistral-5-0-flash$"
+      ],
+      "family": "mistral"
+    },
+    {
+      "modelId": "mistral-5-nano",
+      "inputCostPerMillion": 0.735,
+      "outputCostPerMillion": 2.1,
+      "cacheReadCostPerMillion": 0.0875,
+      "cacheCreationCostPerMillion": 0.0,
+      "dailySlots": [],
+      "contextTiers": [],
+      "timeRules": [],
+      "aliases": [],
+      "aliasPatterns": [
+        "^mistral-5-0-nano$"
+      ],
+      "family": "mistral"
     },
     {
       "modelId": "mistral-large-3-2512",
@@ -4738,6 +4809,10 @@
     {
       "id": "subquadratic",
       "label": "Subquadratic"
+    },
+    {
+      "id": "perplexity",
+      "label": "Perplexity"
     }
   ]
 }
