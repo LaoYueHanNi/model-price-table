@@ -1,6 +1,6 @@
 {
-  "version": 161,
-  "updatedAt": 1797570908,
+  "version": 162,
+  "updatedAt": 1797677845,
   "currency": "RMB",
   "usdExchangeRate": 7,
   "calendars": {
@@ -1707,6 +1707,21 @@
       "timeRules": [],
       "aliases": [],
       "aliasPatterns": [],
+      "family": "google"
+    },
+    {
+      "modelId": "gemini-helium",
+      "inputCostPerMillion": 10.5,
+      "outputCostPerMillion": 52.5,
+      "cacheReadCostPerMillion": 0.525,
+      "cacheCreationCostPerMillion": 0.0,
+      "dailySlots": [],
+      "contextTiers": [],
+      "timeRules": [],
+      "aliases": [],
+      "aliasPatterns": [
+        "^gemini-helium(-tiered)?(-(minimal|low|medium|high|xhigh))?$"
+      ],
       "family": "google"
     },
     {
