@@ -305,6 +305,40 @@ test('Gemini 4 Carbon resolves only by its own model ID and stays isolated from 
   }
 });
 
+test('Gemini 4 Helium resolves gemini-4-helium and gemini-helium with thinking levels', () => {
+  for (const base of ['gemini-4-helium', 'gemini-helium']) {
+    for (const variant of caseVariants(base)) {
+      assert.deepEqual(patternHits(variant), ['gemini-4-helium'], variant);
+      assert.equal(resolveModel(variant, modelsWithoutAliases), 'gemini-4-helium', variant);
+    }
+    for (const variant of caseVariants(`${base}-tiered`)) {
+      assert.deepEqual(patternHits(variant), ['gemini-4-helium'], variant);
+      assert.equal(resolveModel(variant, modelsWithoutAliases), 'gemini-4-helium', variant);
+    }
+    for (const effort of ['minimal', 'low', 'medium', 'high', 'xhigh']) {
+      for (const name of [`${base}-${effort}`, `${base}-tiered-${effort}`]) {
+        for (const variant of caseVariants(name)) {
+          assert.deepEqual(patternHits(variant), ['gemini-4-helium'], variant);
+          assert.equal(resolveModel(variant, modelsWithoutAliases), 'gemini-4-helium', variant);
+        }
+      }
+    }
+  }
+  for (const name of [
+    'gemini-4-helium-fast', 'gemini-4-helium-tiered-fast',
+    'gemini-4-helium-mini', 'gemini-4-helium-pro',
+    'gemini-4-helium-high-tiered', 'gemini-4-helium-tiered-thinking',
+    'gemini-4-helium-thinking', 'gemini-4-helium-tiered-high\n',
+    'gemini-helium-fast', 'gemini-helium-pro', 'gemini-5-helium',
+    'gemini-4--helium', 'provider/gemini-4-helium', 'provider/gemini-helium',
+  ]) {
+    for (const variant of caseVariants(name)) {
+      assert.deepEqual(patternHits(variant), [], JSON.stringify(variant));
+      assert.equal(resolveModel(variant, modelsWithoutAliases), null, JSON.stringify(variant));
+    }
+  }
+});
+
 test('Gemini 4 Hydrogen tiered names keep the model ID and thinking levels', () => {
   for (const effort of ['low', 'medium', 'high', 'xhigh']) {
     for (const name of [
