@@ -943,3 +943,65 @@ test('Meta Muse Ember 1.1 and 1.0 keep separate identities across versions and v
     }
   }
 });
+
+test('Perplexity Guardian 1 Decider resolves its official ID and latest aliases only', () => {
+  for (const name of [
+    'guardian-1-decider',
+    'perplexity/guardian-1-decider',
+    'guardian-decider-latest',
+    'perplexity/guardian-decider-latest',
+  ]) {
+    for (const variant of caseVariants(name)) {
+      assert.equal(resolveModel(variant), 'guardian-1-decider', variant);
+      assert.equal(resolveModel(variant, modelsWithoutAliases), 'guardian-1-decider', variant);
+    }
+  }
+  for (const name of [
+    'guardian-1-decider-fast',
+    'guardian-2-decider',
+    'guardian-decider',
+    'provider/guardian-1-decider',
+    'guardian-1-decider\n',
+    'guardian-decider-latest\r\n',
+  ]) {
+    for (const variant of caseVariants(name)) {
+      assert.deepEqual(patternHits(variant), [], JSON.stringify(variant));
+      assert.equal(resolveModel(variant), null, JSON.stringify(variant));
+      assert.equal(resolveModel(variant, modelsWithoutAliases), null, JSON.stringify(variant));
+    }
+  }
+});
+
+test('TypeSafe Jev 1.16.0 keeps separate identity from Jev 1.13', () => {
+  for (const variant of caseVariants('jev-1.13')) {
+    assert.equal(resolveModel(variant), 'jev-1.13', variant);
+    assert.equal(resolveModel(variant, modelsWithoutAliases), 'jev-1.13', variant);
+  }
+  for (const name of [
+    'jev-1.16.0',
+    'jev-1.16',
+    'typesafe/jev-1.16',
+    'typesafe/jev-1.16.0',
+  ]) {
+    for (const variant of caseVariants(name)) {
+      assert.equal(resolveModel(variant), 'jev-1.16.0', variant);
+      assert.equal(resolveModel(variant, modelsWithoutAliases), 'jev-1.16.0', variant);
+    }
+  }
+  for (const name of [
+    'jev-1.16.1',
+    'jev-1.16-fast',
+    'jev-1.14',
+    'jev-1.15',
+    'provider/jev-1.16.0',
+    'jev-1.16.0\n',
+    'jev-1.16\r\n',
+  ]) {
+    for (const variant of caseVariants(name)) {
+      assert.deepEqual(patternHits(variant), [], JSON.stringify(variant));
+      assert.equal(resolveModel(variant), null, JSON.stringify(variant));
+      assert.equal(resolveModel(variant, modelsWithoutAliases), null, JSON.stringify(variant));
+    }
+  }
+});
+

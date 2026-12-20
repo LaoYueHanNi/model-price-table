@@ -1,6 +1,6 @@
 {
-  "version": 163,
-  "updatedAt": 1797688198,
+  "version": 164,
+  "updatedAt": 1797749580,
   "currency": "RMB",
   "usdExchangeRate": 7,
   "calendars": {
@@ -3231,6 +3231,22 @@
       "family": "perplexity"
     },
     {
+      "modelId": "guardian-1-decider",
+      "inputCostPerMillion": 0.14,
+      "outputCostPerMillion": 0.0,
+      "cacheReadCostPerMillion": 0.0,
+      "cacheCreationCostPerMillion": 0.0,
+      "dailySlots": [],
+      "contextTiers": [],
+      "timeRules": [],
+      "aliases": [],
+      "aliasPatterns": [
+        "^perplexity/guardian-1-decider$",
+        "^(perplexity/)?guardian-decider-latest$"
+      ],
+      "family": "perplexity"
+    },
+    {
       "modelId": "kimi-k2-0905",
       "inputCostPerMillion": 3.85,
       "outputCostPerMillion": 15.4,
@@ -4220,6 +4236,34 @@
       "contextTiers": [],
       "timeRules": [],
       "aliases": [],
+      "family": "typesafe"
+    },
+    {
+      "modelId": "jev-1.16.0",
+      "inputCostPerMillion": 0.294,
+      "outputCostPerMillion": 0.0,
+      "cacheReadCostPerMillion": 0.0,
+      "cacheCreationCostPerMillion": 0.0,
+      "dailySlots": [],
+      "contextTiers": [],
+      "timeRules": [
+        {
+          "label": "Jev 1.16 发布半价优惠",
+          "startTime": 1797379200,
+          "endTime": 1798761599,
+          "inputCostPerMillion": 0.147,
+          "outputCostPerMillion": 0.0,
+          "cacheReadCostPerMillion": 0.0,
+          "cacheCreationCostPerMillion": 0.0,
+          "dailySlots": [],
+          "contextTiers": []
+        }
+      ],
+      "aliases": [],
+      "aliasPatterns": [
+        "^jev-1\\.16$",
+        "^typesafe/jev-1\\.16(\\.0)?$"
+      ],
       "family": "typesafe"
     },
     {
