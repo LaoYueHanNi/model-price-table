@@ -789,14 +789,19 @@ test('Claude Fable 5.2 and Mythos 5.2 keep Fast variants distinct', () => {
 });
 
 test('GPT-6 Cyber resolves alone and cannot borrow GPT-6 or GPT-5.6 identities', () => {
-  for (const variant of caseVariants('gpt-6-cyber')) {
-    assert.deepEqual(patternHits(variant), ['gpt-6-cyber'], variant);
-    assert.equal(resolveModel(variant, modelsWithoutAliases), 'gpt-6-cyber', variant);
+  for (const modelId of ['gpt-6-cyber', 'gpt-6.2-cyber']) {
+    for (const variant of caseVariants(modelId)) {
+      assert.deepEqual(patternHits(variant), [modelId], variant);
+      assert.equal(resolveModel(variant, modelsWithoutAliases), modelId, variant);
+    }
   }
   for (const name of [
     'gpt-6-cyber-fast', 'gpt-6-cyber-mini', 'gpt-6-cyber-pro', 'gpt-6-cyber-ultra',
     'gpt-6-cyber-thinking', 'gpt-6-cybers', 'provider/gpt-6-cyber',
     'gpt-6-cyber\n', 'gpt-6-cyber\r\n',
+    'gpt-6.2-cyber-fast', 'gpt-6.2-cyber-mini', 'gpt-6.2-cyber-pro', 'gpt-6.2-cyber-ultra',
+    'gpt-6.2-cyber-thinking', 'gpt-6.2-cybers', 'provider/gpt-6.2-cyber',
+    'gpt-6.2-cyber\n', 'gpt-6.2-cyber\r\n',
   ]) {
     for (const variant of caseVariants(name)) {
       assert.deepEqual(patternHits(variant), [], JSON.stringify(variant));

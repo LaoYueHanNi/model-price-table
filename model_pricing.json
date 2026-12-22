@@ -1,6 +1,6 @@
 {
-  "version": 165,
-  "updatedAt": 1797897851,
+  "version": 166,
+  "updatedAt": 1797901498,
   "currency": "RMB",
   "usdExchangeRate": 7,
   "calendars": {
@@ -2495,6 +2495,29 @@
       "aliases": [],
       "aliasPatterns": [
         "^gpt-6-cyber$"
+      ],
+      "family": "gpt"
+    },
+    {
+      "modelId": "gpt-6.2-cyber",
+      "inputCostPerMillion": 280.0,
+      "outputCostPerMillion": 1400.0,
+      "cacheReadCostPerMillion": 14.0,
+      "cacheCreationCostPerMillion": 350.0,
+      "dailySlots": [],
+      "contextTiers": [
+        {
+          "threshold": 272000,
+          "inputCostPerMillion": 560.0,
+          "outputCostPerMillion": 2100.0,
+          "cacheReadCostPerMillion": 28.0,
+          "cacheCreationCostPerMillion": 700.0
+        }
+      ],
+      "timeRules": [],
+      "aliases": [],
+      "aliasPatterns": [
+        "^gpt-6\\.2-cyber$"
       ],
       "family": "gpt"
     },
