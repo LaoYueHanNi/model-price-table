@@ -1,6 +1,6 @@
 {
-  "version": 164,
-  "updatedAt": 1797749580,
+  "version": 165,
+  "updatedAt": 1797897851,
   "currency": "RMB",
   "usdExchangeRate": 7,
   "calendars": {
@@ -447,6 +447,36 @@
       "family": "claude"
     },
     {
+      "modelId": "Claude-Opus-5.6",
+      "inputCostPerMillion": 28.0,
+      "outputCostPerMillion": 140.0,
+      "cacheReadCostPerMillion": 1.4,
+      "cacheCreationCostPerMillion": 35.0,
+      "dailySlots": [],
+      "contextTiers": [],
+      "timeRules": [],
+      "aliases": [],
+      "aliasPatterns": [
+        "^claude-opus-5-6(-(thinking-)?(low|medium|high|extra-high|xhigh|max))?$"
+      ],
+      "family": "claude"
+    },
+    {
+      "modelId": "Claude-Opus-5.6-Fast",
+      "inputCostPerMillion": 56.0,
+      "outputCostPerMillion": 280.0,
+      "cacheReadCostPerMillion": 2.8,
+      "cacheCreationCostPerMillion": 70.0,
+      "dailySlots": [],
+      "contextTiers": [],
+      "timeRules": [],
+      "aliases": [],
+      "aliasPatterns": [
+        "^claude-opus-5-6-fast$"
+      ],
+      "family": "claude"
+    },
+    {
       "modelId": "Claude-Sonnet-4",
       "inputCostPerMillion": 21.0,
       "outputCostPerMillion": 105.0,
@@ -553,6 +583,21 @@
       ],
       "aliasPatterns": [
         "^claude-sonnet-5-5(-(thinking-)?(low|medium|high|extra-high|xhigh|max))?$"
+      ],
+      "family": "claude"
+    },
+    {
+      "modelId": "Claude-Sonnet-5.6",
+      "inputCostPerMillion": 14.0,
+      "outputCostPerMillion": 70.0,
+      "cacheReadCostPerMillion": 0.7,
+      "cacheCreationCostPerMillion": 17.5,
+      "dailySlots": [],
+      "contextTiers": [],
+      "timeRules": [],
+      "aliases": [],
+      "aliasPatterns": [
+        "^claude-sonnet-5-6(-(thinking-)?(low|medium|high|extra-high|xhigh|max))?$"
       ],
       "family": "claude"
     },
