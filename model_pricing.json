@@ -1,6 +1,6 @@
 {
-  "version": 167,
-  "updatedAt": 1797909321,
+  "version": 168,
+  "updatedAt": 1798183744,
   "currency": "RMB",
   "usdExchangeRate": 7,
   "calendars": {
@@ -3281,6 +3281,21 @@
       ],
       "aliases": [],
       "aliasPatterns": [],
+      "family": "tencent"
+    },
+    {
+      "modelId": "hy4.1-flash",
+      "inputCostPerMillion": 0.5,
+      "outputCostPerMillion": 2.0,
+      "cacheReadCostPerMillion": 0.02,
+      "cacheCreationCostPerMillion": 0.0,
+      "dailySlots": [],
+      "contextTiers": [],
+      "timeRules": [],
+      "aliases": [],
+      "aliasPatterns": [
+        "^hy4\\.1-flash$"
+      ],
       "family": "tencent"
     },
     {
