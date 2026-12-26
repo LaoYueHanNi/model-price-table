@@ -128,6 +128,7 @@ const labels: Record<string, string> = {
   '第一次长期降价': 'First long-term price reduction', '每日峰谷期': 'Daily peak / off-peak pricing',
   '免费预览期': 'Free preview period', '限时5折': 'Limited-time 50% discount',
   '限时优惠价': 'Limited-time pricing', '原价': 'Original pricing',
+  '限时 2.5 折优惠价': 'Limited-time 75% off promo',
   '工作日高峰时段': 'Weekday peak hours', '每日高峰时段': 'Daily peak hours',
   '高峰时段': 'Peak hours', '限时五折活动价': 'Limited-time 50% off promo',
   '发布首周限免': 'Launch week free period',
@@ -139,6 +140,7 @@ export function ruleLabel(label: string, language: Language) {
   if (labels[label]) return labels[label];
   if (/^\d{4}-\d{2}-\d{2} 缓存降价前$/.test(label)) return `Before cache price reduction (${label.slice(0, 10)})`;
   if (/^\d{4}-\d{2}-\d{2} 缓存命中价调整前$/.test(label)) return `Before cache-hit price adjustment (${label.slice(0, 10)})`;
+  if (/^\d{4}-\d{2}-\d{2} 缓存写入收费前$/.test(label)) return `Before cache write pricing (${label.slice(0, 10)})`;
   if (/^\d{4}-\d{2}-\d{2} 调价前$/.test(label)) return `Before price change (${label.slice(0, 10)})`;
   return label;
 }

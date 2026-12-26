@@ -1,6 +1,6 @@
 {
-  "version": 168,
-  "updatedAt": 1798183744,
+  "version": 169,
+  "updatedAt": 1798262098,
   "currency": "RMB",
   "usdExchangeRate": 7,
   "calendars": {
@@ -1767,6 +1767,33 @@
       "timeRules": [],
       "aliases": [],
       "aliasPatterns": [],
+      "family": "google"
+    },
+    {
+      "modelId": "gemini-titanium",
+      "inputCostPerMillion": 42.0,
+      "outputCostPerMillion": 210.0,
+      "cacheReadCostPerMillion": 2.1,
+      "cacheCreationCostPerMillion": 52.5,
+      "dailySlots": [],
+      "contextTiers": [],
+      "timeRules": [
+        {
+          "label": "2027-01-12 缓存写入收费前",
+          "startTime": 0,
+          "endTime": 1799683199,
+          "inputCostPerMillion": 42.0,
+          "outputCostPerMillion": 210.0,
+          "cacheReadCostPerMillion": 2.1,
+          "cacheCreationCostPerMillion": 0.0,
+          "dailySlots": [],
+          "contextTiers": []
+        }
+      ],
+      "aliases": [],
+      "aliasPatterns": [
+        "^gemini-titanium(-(low|medium|high|xhigh))?$"
+      ],
       "family": "google"
     },
     {
@@ -4640,6 +4667,78 @@
       ],
       "aliasPatterns": [
         "^inclusionai/ling-3\\.0-flash-fin$"
+      ],
+      "family": "other"
+    },
+    {
+      "modelId": "ling-3.1-flash",
+      "inputCostPerMillion": 2.0,
+      "outputCostPerMillion": 6.0,
+      "cacheReadCostPerMillion": 0.4,
+      "cacheCreationCostPerMillion": 0.0,
+      "dailySlots": [],
+      "contextTiers": [],
+      "timeRules": [
+        {
+          "label": "限时 2.5 折优惠价",
+          "startTime": 0,
+          "endTime": 1798732800,
+          "inputCostPerMillion": 0.5,
+          "outputCostPerMillion": 1.5,
+          "cacheReadCostPerMillion": 0.1,
+          "cacheCreationCostPerMillion": 0.0,
+          "dailySlots": [],
+          "contextTiers": []
+        }
+      ],
+      "aliases": [],
+      "aliasPatterns": [
+        "^inclusionai/ling-3\\.1-flash$"
+      ],
+      "family": "other"
+    },
+    {
+      "modelId": "ling-3.2-flash",
+      "inputCostPerMillion": 2.0,
+      "outputCostPerMillion": 6.0,
+      "cacheReadCostPerMillion": 0.4,
+      "cacheCreationCostPerMillion": 0.0,
+      "dailySlots": [],
+      "contextTiers": [],
+      "timeRules": [],
+      "aliases": [],
+      "aliasPatterns": [
+        "^inclusionai/ling-3\\.2-flash$"
+      ],
+      "family": "other"
+    },
+    {
+      "modelId": "ling-3.2-air",
+      "inputCostPerMillion": 0.5,
+      "outputCostPerMillion": 1.5,
+      "cacheReadCostPerMillion": 0.1,
+      "cacheCreationCostPerMillion": 0.0,
+      "dailySlots": [],
+      "contextTiers": [],
+      "timeRules": [],
+      "aliases": [],
+      "aliasPatterns": [
+        "^inclusionai/ling-3\\.2-air$"
+      ],
+      "family": "other"
+    },
+    {
+      "modelId": "ling-3.3-flash",
+      "inputCostPerMillion": 2.2,
+      "outputCostPerMillion": 8.8,
+      "cacheReadCostPerMillion": 0.22,
+      "cacheCreationCostPerMillion": 0.0,
+      "dailySlots": [],
+      "contextTiers": [],
+      "timeRules": [],
+      "aliases": [],
+      "aliasPatterns": [
+        "^inclusionai/ling-3\\.3-flash$"
       ],
       "family": "other"
     },

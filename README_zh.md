@@ -21,6 +21,7 @@ LLM 模型定价表 [`model_pricing.json`](./model_pricing.json)。
   "version": 48,
   "updatedAt": 1785460200,
   "currency": "RMB",
+  "usdExchangeRate": 7,
   "families": [{ "id": "gpt", "label": "GPT" }],
   "calendars": {
     "cn-holidays": {
@@ -38,9 +39,20 @@ LLM 模型定价表 [`model_pricing.json`](./model_pricing.json)。
 | `version` | 版本号，规则变更后递增，并同步更新 `updatedAt` |
 | `updatedAt` | Unix 秒 |
 | `currency` | 固定 `RMB` |
+| `usdExchangeRate` | 美元汇率（1 美元兑人民币元），用于换算美元计价；默认 `7` |
 | `families` | 可选，模型家族筛选列表 |
 | `calendars` | 可选，命名节假日/例外日历映射，供 `dailySlots[].calendar` 引用 |
 | `models` | 模型定价数组 |
+
+### 美元计价
+
+所有单价均以人民币元 / 百万 token 计价。`usdExchangeRate` 是美元汇率（1 美元兑人民币元），用于将同一价格换算为美元：
+
+```
+usd_price = rmb_price / usdExchangeRate
+```
+
+默认值为 `7`；汇率变化时请自行更新该值。换算同样作用于全部四项成本维度（输入、输出、缓存读取、缓存写入）。
 
 ## 模型节点
 
