@@ -9,7 +9,7 @@ Status: implemented
 ## Decision
 
 > [!NOTE]
-> 本决策中的“仅浏览、不包含费用计算器”范围已于 2026-10-12 由 [DR: 网站基础定价金额试算与案例](../implemented/2026-10-12-request-cost-estimator.md) 取代。
+> 本决策中的“仅浏览、不包含费用计算器”范围已于 2026-10-12 由 [DR: 网站基础定价金额试算与案例](../implemented/2026-10-12-request-cost-estimator.md) 取代；界面视觉主题、行内展开布局与表头交互已于 2026-12-27 由 [DR: 网站 DSH 极客控制台化视觉与交互重构](../implemented/2026-12-27-website-geek-console-overhaul.md) 取代。
 
 网站源码位于 `website/`，使用 Vue 3、TypeScript 和 Vite 构建静态页面。页面提供中英文、人民币/美元、模型家族筛选、名称搜索、价格排序与按模型展开的完整规则。金额试算按上述决策提供基于四项用量的基础定价比较；全部功能在静态页面中运行。
 

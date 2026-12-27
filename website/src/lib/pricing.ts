@@ -96,12 +96,36 @@ export function priceText(value: number, currency: Currency, rate: number) {
   return new Intl.NumberFormat('en-US', { maximumSignificantDigits: 8 }).format(price);
 }
 
+export function compactPriceText(value: number, currency: Currency, rate: number) {
+  const price = currency === 'USD' ? value / rate : value;
+  if (price === 0) return '0';
+  const abs = Math.abs(price);
+  if (abs >= 100) return new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(price);
+  if (abs >= 1) return new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 }).format(price);
+  if (abs >= 0.01) return new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 }).format(price);
+  return new Intl.NumberFormat('en-US', { maximumSignificantDigits: 3 }).format(price);
+}
+
+export function activePeakSlot(node: PricingNode, unixSeconds: number, calendars?: Record<string, PricingCalendar>) {
+  return (node.dailySlots ?? []).find(slot => slotMatches(slot, unixSeconds, calendars));
+}
+
 export function peakText(node: PricingNode, field: CostField, currency: Currency, rate: number) {
   const values = (node.dailySlots ?? []).map(slot => slot[field]);
   if (!values.length) return undefined;
   const minimum = Math.min(...values);
   const maximum = Math.max(...values);
   return minimum === maximum ? priceText(minimum, currency, rate) : `${priceText(minimum, currency, rate)}–${priceText(maximum, currency, rate)}`;
+}
+
+export function compactPeakText(node: PricingNode, field: CostField, currency: Currency, rate: number) {
+  const values = (node.dailySlots ?? []).map(slot => slot[field]);
+  if (!values.length) return undefined;
+  const minimum = Math.min(...values);
+  const maximum = Math.max(...values);
+  return minimum === maximum
+    ? compactPriceText(minimum, currency, rate)
+    : `${compactPriceText(minimum, currency, rate)}–${compactPriceText(maximum, currency, rate)}`;
 }
 
 export function minuteText(minute: number) {
@@ -112,5 +136,11 @@ export function dateText(seconds: number, language: Language, withTime = true) {
   return new Intl.DateTimeFormat(language === 'zh' ? 'zh-CN' : 'en-GB', {
     timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit',
     ...(withTime ? { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' as const } : {}),
+  }).format(new Date(seconds * 1000));
+}
+
+export function chinaTimeShort(seconds: number) {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
   }).format(new Date(seconds * 1000));
 }

@@ -1,17 +1,136 @@
-:root {
-  --canvas: #f7f8fa;
-  --ink: #202d35;
-  --muted: #606e78;
-  --line: #e6eaed;
-  --line-strong: #dfe5e8;
-  --green: #145c50;
-  --green-light: #e9f2ed;
-  --orange: #a85a2d;
-  --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
-  --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
-  --text-xs: .75rem;
-  --text-sm: .875rem;
-  --text-md: .9375rem;
-  --text-base: 1rem;
-  --text-lg: 1.125rem;
+/* DSH Host + token-usage inspired geek design tokens.
+ * Default theme: Dark (geek telemetry console), with seamless Light mode.
+ * Zero external fonts/assets: system UI + technical monospace stacks only.
+ */
+
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Bluish neutral surfaces (aligned with DSH design-platform.css) */
+  --bg-base: rgb(21, 21, 23);
+  --bg-sidebar: rgb(27, 27, 28);
+  --bg-layer-1: rgb(32, 33, 36);
+  --bg-layer-2: rgb(40, 41, 45);
+  --bg-layer-3: rgb(50, 52, 56);
+  --bg-elevated: rgba(34, 35, 39, 0.92);
+  --bg-glass: rgba(24, 25, 28, 0.84);
+  --bg-mask: rgba(0, 0, 0, 0.62);
+
+  /* Hairline borders */
+  --border-l1: rgba(255, 255, 255, 0.07);
+  --border-l2: rgba(255, 255, 255, 0.13);
+  --border-l3: rgba(255, 255, 255, 0.2);
+
+  /* Ink hierarchy */
+  --ink-primary: rgb(247, 248, 250);
+  --ink-secondary: rgb(195, 200, 208);
+  --ink-tertiary: rgb(146, 152, 163);
+  --ink-caption: rgb(112, 118, 128);
+  --ink-on-accent: rgb(255, 255, 255);
+
+  /* Brand & interactive accents (DSH DeepSeek Blue + terminal emerald/amber) */
+  --accent-primary: rgb(96, 152, 255);
+  --accent-strong: rgb(72, 128, 246);
+  --accent-soft: rgba(86, 134, 254, 0.14);
+  --accent-border: rgba(122, 170, 255, 0.34);
+
+  /* Four token-usage semantic bucket hues */
+  --bucket-input: rgb(96, 165, 250);
+  --bucket-output: rgb(167, 139, 250);
+  --bucket-cache-read: rgb(78, 209, 126);
+  --bucket-cache-write: rgb(245, 178, 66);
+
+  /* Semantic state colors */
+  --state-success: rgb(78, 209, 126);
+  --state-success-bg: rgba(34, 197, 94, 0.12);
+  --state-success-border: rgba(78, 209, 126, 0.3);
+  --state-warn: rgb(247, 173, 49);
+  --state-warn-bg: rgba(245, 158, 11, 0.13);
+  --state-warn-border: rgba(245, 158, 11, 0.32);
+  --state-error: rgb(242, 90, 90);
+  --state-error-bg: rgba(242, 90, 90, 0.12);
+  --state-error-border: rgba(242, 90, 90, 0.34);
+
+  /* Hover / Active plates */
+  --interactive-hover: rgba(255, 255, 255, 0.06);
+  --interactive-active: rgba(255, 255, 255, 0.11);
+  --surface-tint: 3.4%;
+  --surface-edge: 5.5%;
+
+  /* Elevation */
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.44);
+  --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.62);
+
+  /* Typography */
+  --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --mono: 'SFMono-Regular', 'JetBrains Mono', ui-monospace, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+
+  --text-2xs: 0.6875rem; /* 11px */
+  --text-xs: 0.75rem;    /* 12px */
+  --text-sm: 0.84375rem; /* 13.5px */
+  --text-md: 0.9375rem;  /* 15px */
+  --text-base: 1rem;     /* 16px */
+  --text-lg: 1.125rem;   /* 18px */
+
+  /* Radii & Layout */
+  --radius-xs: 5px;
+  --radius-sm: 7px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+  --header-height: 56px;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --bg-base: rgb(245, 247, 250);
+  --bg-sidebar: rgb(239, 242, 247);
+  --bg-layer-1: rgb(255, 255, 255);
+  --bg-layer-2: rgb(248, 249, 251);
+  --bg-layer-3: rgb(240, 243, 247);
+  --bg-elevated: rgba(255, 255, 255, 0.95);
+  --bg-glass: rgba(248, 249, 251, 0.86);
+  --bg-mask: rgba(15, 23, 42, 0.34);
+
+  --border-l1: rgba(15, 23, 42, 0.08);
+  --border-l2: rgba(15, 23, 42, 0.14);
+  --border-l3: rgba(15, 23, 42, 0.22);
+
+  --ink-primary: rgb(15, 19, 26);
+  --ink-secondary: rgb(74, 82, 94);
+  --ink-tertiary: rgb(107, 116, 129);
+  --ink-caption: rgb(134, 142, 154);
+  --ink-on-accent: rgb(255, 255, 255);
+
+  --accent-primary: rgb(52, 102, 219);
+  --accent-strong: rgb(37, 84, 202);
+  --accent-soft: rgba(65, 118, 230, 0.1);
+  --accent-border: rgba(65, 118, 230, 0.32);
+
+  --bucket-input: rgb(37, 99, 235);
+  --bucket-output: rgb(124, 58, 237);
+  --bucket-cache-read: rgb(22, 163, 74);
+  --bucket-cache-write: rgb(180, 83, 9);
+
+  --state-success: rgb(21, 128, 61);
+  --state-success-bg: rgba(22, 163, 74, 0.1);
+  --state-success-border: rgba(22, 163, 74, 0.26);
+  --state-warn: rgb(180, 83, 9);
+  --state-warn-bg: rgba(217, 119, 6, 0.11);
+  --state-warn-border: rgba(217, 119, 6, 0.28);
+  --state-error: rgb(217, 38, 38);
+  --state-error-bg: rgba(220, 38, 38, 0.09);
+  --state-error-border: rgba(220, 38, 38, 0.28);
+
+  --interactive-hover: rgba(38, 49, 72, 0.055);
+  --interactive-active: rgba(38, 49, 72, 0.1);
+  --surface-tint: 1.6%;
+  --surface-edge: 3.5%;
+
+  --shadow-sm: 0 1px 4px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 8px 26px rgba(15, 23, 42, 0.1);
+  --shadow-lg: 0 18px 54px rgba(15, 23, 42, 0.18);
 }

@@ -3,10 +3,26 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f7f8fa" />
+    <meta name="theme-color" content="#151517" />
     <meta name="description" content="浏览大语言模型的输入、输出及缓存价格，查看上下文阶梯、峰时和历史定价规则。Browse LLM input, output and cache pricing with complete context, schedule and historical rules." />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <title>模型定价表 · Model Price Table</title>
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('model-pricing-theme');
+          var theme = saved === 'light' || saved === 'dark' || saved === 'system' ? saved : 'dark';
+          var isDark = theme === 'dark' || (theme === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+          document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', isDark ? '#151517' : '#f7f8fa');
+        } catch (e) {
+          document.documentElement.dataset.theme = 'dark';
+          document.documentElement.style.colorScheme = 'dark';
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="app"></div>

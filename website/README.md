@@ -38,17 +38,17 @@ The output is `website/dist/`, including a byte-identical copy of the root JSON.
 
 ## 金额试算 / Cost estimates
 
-点击搜索栏旁的“金额试算”，打开右下角的小型悬浮面板，填写输入、输出、缓存读取和缓存创建 **实际 token 数量**，可用于累计用量比较。输入数字自动按千位添加逗号，例如 `10,431,043`；可粘贴带逗号或不带逗号的整数，编辑时保留光标位置。输入仅指未缓存部分，不要重复包含已单列的缓存读取或创建。四项及其合计必须为非负安全整数；空白、负数、小数或过大数值显示提示，预估金额显示 `—`。
+点击搜索栏旁的“金额试算”，在工具栏下方展开**无遮挡嵌入式试算工作台**，填写输入、输出、缓存读取和缓存创建 **实际 token 数量**，可用于累计用量比较。输入数字自动按千位添加逗号，例如 `10,431,043`；可粘贴带逗号或不带逗号的整数，编辑时保留光标位置。输入仅指未缓存部分，不要重复包含已单列的缓存读取或创建。四项及其合计必须为非负安全整数；空白、负数、小数或过大数值显示提示，预估金额显示 `—`。
 
-Select **Estimate cost** beside the search bar to open a compact floating panel at the bottom right. Enter the **actual token counts** for uncached input, output, cache read and cache creation, including cumulative usage for comparisons. Inputs automatically add thousands separators, e.g. `10,431,043`, accept pasted integers with or without commas, and preserve the cursor while editing. Do not repeat cache reads or writes in uncached input. Counts and their sum must be nonnegative safe integers. Empty, negative, fractional or excessive counts produce an error and `—` estimates.
+Select **Estimate cost** beside the search bar to expand the **non-blocking inline estimator studio** below the toolbar. Enter the **actual token counts** for uncached input, output, cache read and cache creation, including cumulative usage for comparisons. Inputs automatically add thousands separators, e.g. `10,431,043`, accept pasted integers with or without commas, and preserve the cursor while editing. Do not repeat cache reads or writes in uncached input. Counts and their sum must be nonnegative safe integers. Empty, negative, fractional or excessive counts produce an error and `—` estimates.
 
-悬浮面板不占排行榜的纵向空间；“完成·收起”、标题栏收起按钮或 Escape 会保留用量、金额列和排序，右下角“编辑用量”可重新打开。“关闭试算”保留用量但移除金额列，金额排序恢复为数据顺序。用量及计价说明可展开查看。排序菜单可选金额从低到高或从高到低，桌面金额列标题也可点击切换方向。
+嵌入式工作台不会遮挡主表任何列；点击“收起工作台”或按 Escape 会折叠为单行摘要条，同时保留用量、预估金额列和排序，点击“展开编辑用量”可重新展开。“关闭试算”保留用量但移除预估金额列，金额排序恢复为数据顺序。计价说明可展开查看；所有单价列与预估金额列表头均可直接点击切换升降序。
 
-The floating panel does not push the rankings down. **Done · Minimize**, the heading’s minimize button or Escape retain usage, estimates and sorting; **Edit usage** at the bottom right reopens it. **Close estimate** retains entered counts but removes the amount column and resets cost sorting to data order. Usage and pricing notes expand on demand. The sort menu offers costs from low to high or high to low; clicking the desktop amount column heading also toggles direction.
+The inline studio never covers table columns. **Collapse** or Escape folds it into a single-line summary strip while retaining usage, estimates and sorting; **Edit usage** expands it again. **Close estimator** retains entered counts, removes the estimate column, and resets cost sorting to data order. Pricing notes expand on demand, and every rate column heading plus the estimate column heading can be clicked directly to sort.
 
-面板只有“翻译”和“Coding”两个场景入口；点击 Coding 弹出三个缓存案例，选中即填入四项用量。四个案例均可手动修改：
+工作台顶部提供场景快捷胶囊（翻译 · 无缓存及三个 Coding 缓存档位），也支持点击“Coding 缓存案例”打开详情弹窗核对原始四项用量。四个案例均可手动修改：
 
-The panel has two scenario buttons: Translation and Coding. Coding opens a dialog with three cache cases; choosing one fills all four counts. All four cases remain editable:
+The studio provides one-click preset chips (Translation plus three Coding cache levels) and a **Coding presets** dialog showing all four counts. All four cases remain editable:
 
 | 案例 / Case | 输入 / Input | 输出 / Output | 缓存读取 / Cache read | 缓存创建 / Cache creation |
 | --- | ---: | ---: | ---: | ---: |
@@ -91,9 +91,9 @@ The formula is `Σ(tokens × rate / 1,000,000)`, without rounding subtotals befo
 - Search supports partial names and complete API aliases. Full-name identification uses global ID → historical alias → regex precedence with ASCII case folding and no prefix/suffix stripping. Partial search only filters the view.
 - USD is RMB divided by the table’s exchange rate (default 7). Display uses up to eight significant digits without rounding tiny paid rates to zero.
 
-语言和货币偏好保存在浏览器本地；存储不可用时网站仍可浏览。网址可指定 `?lang=en&currency=USD`、`q` 和 `family`，界面切换同步更新这些参数，便于收藏当前筛选。详情里的模型链接保留语言和货币，使用 `#model=<编码后的 modelId>` 定位并展开。
+语言、货币与外观主题（深色 / 浅色 / 跟随系统）偏好保存在浏览器本地；存储不可用时网站仍可浏览。网址可指定 `?lang=en&currency=USD`、`q` 和 `family`，界面切换同步更新这些参数，便于收藏当前筛选。详情里的模型链接保留语言和货币，使用 `#model=<编码后的 modelId>` 定位并打开右侧模型检查器抽屉。此外支持勾选最多 4 个模型进行并排对比、按规则特性（免费 / 阶梯价 / 时间规则 / 峰谷分时）快捷筛选、相对价格比例条、24 小时峰谷可视化时间轴及费用占比堆叠条。
 
-Language and currency preferences are stored locally; browsing still works without storage. URLs accept `lang=en`, `currency=USD`, `q` and `family`, and update as those controls change so a filtered view can be bookmarked. Model links retain language/currency and use `#model=<encoded modelId>` to open and scroll to the model.
+Language, currency and theme (Dark / Light / Auto) preferences are stored locally; browsing still works without storage. URLs accept `lang=en`, `currency=USD`, `q` and `family`, and update as those controls change so a filtered view can be bookmarked. Model links retain language/currency and use `#model=<encoded modelId>` to locate the row and open the right-side Model Inspector drawer. The UI also supports side-by-side comparison of up to 4 models, feature filter chips (Free / Tiered / Time rules / Peak slots), toggleable relative price bars, a 24-hour peak schedule timeline, and a four-bucket cost breakdown bar.
 
 现有中文规则标签均提供英文翻译；模型 ID、别名、正则和无法识别的自定义标签保持原文。增加新规则标签时，在 `src/lib/i18n.ts` 的标签映射中补齐英文；测试会检查数据里是否存在未翻译的中文规则标签。
 

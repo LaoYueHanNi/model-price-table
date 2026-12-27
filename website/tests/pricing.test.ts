@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { activeContainer, chinaClock, contextNodes, patternMatches, peakText, priceText, resolveModel, resolvePrice, searchModels, slotMatches } from '../src/lib/pricing.ts';
+import { activeContainer, activePeakSlot, chinaClock, compactPriceText, contextNodes, patternMatches, peakText, priceText, resolveModel, resolvePrice, searchModels, slotMatches } from '../src/lib/pricing.ts';
 import type { Costs, DailySlot, Model, PricingTable } from '../src/lib/pricing.ts';
+import { familyColor } from '../src/lib/families.ts';
 import { familyLabel, messages, ruleLabel } from '../src/lib/i18n.ts';
 
 const costs = (value: number): Costs => ({ inputCostPerMillion: value, outputCostPerMillion: value * 2, cacheReadCostPerMillion: value / 10, cacheCreationCostPerMillion: value * 1.25 });
@@ -147,4 +148,22 @@ test('Muse Ember 1.1 launch-week free rule and 1.0 long-context tier resolve fro
   // 1.0 keeps the >200K surcharge: the tier starts exactly at 200K tokens.
   assert.equal(resolvePrice(ember10, seconds('2026-12-10T12:00:00+08:00'), 199_999).inputCostPerMillion, 0.7);
   assert.equal(resolvePrice(ember10, seconds('2026-12-10T12:00:00+08:00'), 200_000).inputCostPerMillion, 2.1);
+});
+
+test('compactPriceText formats repeating decimals readably without rounding tiny nonzero prices to zero', () => {
+  assert.equal(compactPriceText(0, 'RMB', 7), '0');
+  assert.equal(compactPriceText(1, 'USD', 7), '0.1429');
+  assert.equal(compactPriceText(0.000000001, 'RMB', 7), '0.000000001');
+  assert.equal(compactPriceText(1234.5678, 'RMB', 7), '1,234.57');
+  assert.equal(activePeakSlot({ ...costs(1), dailySlots: [slot] }, monday), slot);
+  assert.equal(activePeakSlot({ ...costs(1), dailySlots: [slot] }, seconds('2026-10-12T12:00:00+08:00')), undefined);
+});
+
+test('all listed families have bilingual labels and distinct theme colors', () => {
+  assert.equal(familyLabel('baidu', '百度', 'en'), 'Baidu');
+  for (const family of source.families ?? []) {
+    assert.doesNotMatch(familyLabel(family.id, family.label, 'en'), /[\u4e00-\u9fff]/);
+    const theme = familyColor(family.id);
+    assert.ok(theme.color.startsWith('#') && theme.lightColor.startsWith('#'));
+  }
 });
