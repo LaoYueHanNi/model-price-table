@@ -17,6 +17,14 @@ const zh = {
   model: '模型', input: '输入', output: '输出', cacheRead: '缓存读取', cacheCreation: '缓存创建',
   offPeak: '非峰时', peak: '峰时', peakActiveNow: '当前峰时', offPeakNow: '当前非峰时',
   tierBadge: '阶梯价', periodBadge: '时间规则', peakBadge: '峰谷分时', freeBadge: '免费',
+  providerBadge: '渠道定价', providerOnlyBadge: '按渠道定价', providerCountBadge: '{count} 渠道',
+  officialDefault: '官方默认', providerPricingTitle: '渠道 / 订阅定价',
+  providerPricingNote: '不同托管商或订阅套餐执行各自独立的费率、峰谷时段与时间规则；选择渠道可切换下方明细与试算。',
+  providerOnlyNote: '该模型尚无模型厂商官方公开定价，仅按下列已核实渠道定价计费。',
+  providerCompareTitle: '渠道横向比价', providerColumn: '渠道 / 订阅',
+  providerKindOfficial: '官方', providerKindGateway: '网关', providerKindHost: '托管', providerKindSubscription: '订阅',
+  providerDocs: '官方定价', providerOnlyRangeHint: '按渠道计价，展示当前各渠道最低至最高基础单价',
+  providerResolvedVia: '渠道', compareRowProvider: '计价来源', providerEstimateNote: '最低渠道试算',
   tableTitle: '费率总览', tableNote: '展示当前时期最低上下文档位的非峰时/峰时单价；点击任意行在右侧检视完整规则。',
   tableCaption: '模型价格表，价格单位为每百万 tokens。点击模型行在右侧查看完整规则。',
   unit: '计价单位', exchange: '换算汇率', exchangeNote: '美元单价由表内人民币汇率换算，非实时外汇牌价。',
@@ -49,7 +57,7 @@ const zh = {
 
   /* Theme & UI controls */
   theme: '外观主题', themeDark: '深色', themeLight: '浅色', themeSystem: '自动',
-  filterAll: '全部', filterFree: '免费 / 0 元', filterTiers: '含阶梯价', filterPeriods: '含时间规则', filterPeak: '含峰谷分时',
+  filterAll: '全部', filterFree: '免费 / 0 元', filterProviders: '含渠道定价', filterTiers: '含阶梯价', filterPeriods: '含时间规则', filterPeak: '含峰谷分时',
   priceBars: '价格比例条', exactPrecision: '全精度小数',
   copyId: '复制 ID', copied: '已复制', copyRule: '复制规则',
 
@@ -125,6 +133,14 @@ const en: { [K in keyof typeof zh]: typeof zh[K] } = {
   model: 'Model', input: 'Input', output: 'Output', cacheRead: 'Cache read', cacheCreation: 'Cache write',
   offPeak: 'Off-peak', peak: 'Peak', peakActiveNow: 'Peak now', offPeakNow: 'Off-peak now',
   tierBadge: 'Tiered', periodBadge: 'Periods', peakBadge: 'Peak/Off-peak', freeBadge: 'Free',
+  providerBadge: 'Providers', providerOnlyBadge: 'Provider-only', providerCountBadge: '{count} providers',
+  officialDefault: 'Official default', providerPricingTitle: 'Provider & Plan Pricing',
+  providerPricingNote: 'Each host, gateway, or subscription plan applies its own rates, peak schedule, and periods; select one to switch the breakdown and estimate below.',
+  providerOnlyNote: 'No official vendor pricing is published for this model yet; billing follows the verified providers listed below.',
+  providerCompareTitle: 'Provider comparison', providerColumn: 'Provider / Plan',
+  providerKindOfficial: 'Official', providerKindGateway: 'Gateway', providerKindHost: 'Host', providerKindSubscription: 'Plan',
+  providerDocs: 'Official pricing', providerOnlyRangeHint: 'Provider-only pricing; showing lowest to highest base rate across listed providers',
+  providerResolvedVia: 'Provider', compareRowProvider: 'Pricing source', providerEstimateNote: 'Lowest provider est.',
   tableTitle: 'Pricing Matrix', tableNote: 'Shows lowest context band off-peak & peak rates in the active period. Click any row to inspect full rules on the right.',
   tableCaption: 'Model prices per million tokens. Click a row to open full rules in the side inspector.',
   unit: 'Currency', exchange: 'Exchange rate', exchangeNote: 'USD rates are converted from RMB via the table’s fixed exchange rate, not live FX.',
@@ -157,7 +173,7 @@ const en: { [K in keyof typeof zh]: typeof zh[K] } = {
 
   /* Theme & UI controls */
   theme: 'Theme', themeDark: 'Dark', themeLight: 'Light', themeSystem: 'Auto',
-  filterAll: 'All', filterFree: 'Free / Zero', filterTiers: 'Tiered', filterPeriods: 'Time rules', filterPeak: 'Peak slots',
+  filterAll: 'All', filterFree: 'Free / Zero', filterProviders: 'Multi-provider', filterTiers: 'Tiered', filterPeriods: 'Time rules', filterPeak: 'Peak slots',
   priceBars: 'Price bars', exactPrecision: 'Full precision',
   copyId: 'Copy ID', copied: 'Copied', copyRule: 'Copy',
 

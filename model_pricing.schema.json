@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$comment": "Structural schema for model_pricing.json. Constraints that JSON Schema CANNOT express here and must be enforced by the consumer: (1) startMinute < endMinute in every window; (2) windows within one pricing node must not overlap and must not cross midnight; (3) a dailySlots node must not nest contextTiers; (4) date ranges of multiple timeRules in the same model must not overlap; (5) a matched tier uses only its own dailySlots (never the root peak price); (6) contextTier selection = largest threshold <= contextSize with contextSize = input + cacheRead; (7) two dailySlots that can apply on the same calendar date (by intersecting daysOfWeek or calendar workDays) must not have overlapping windows, and a slot without daysOfWeek applies to every day; (8) aliasPatterns must compile using the documented portable syntax, match the entire model name case-insensitively with the consumer-supplied ECMAScript i flag only, and preserve mandatory model identity components such as fast; (9) model identification uses globally staged exact modelId, exact aliases, then regex fallback (all three stages ignore ASCII letter case), with cross-model ambiguity reported as an error; (10) every dailySlot.calendar key must exist in top-level calendars, every offDays/workDays entry must be a real Gregorian YYYY-MM-DD date, offDays and workDays within one calendar must be disjoint, and date matching precedence is offDays (force all-day off-peak) > workDays (bypass daysOfWeek) > daysOfWeek.",
+  "$comment": "Structural schema for model_pricing.json. Constraints that JSON Schema CANNOT express here and must be enforced by the consumer: (1) startMinute < endMinute in every window; (2) windows within one pricing node must not overlap and must not cross midnight; (3) a dailySlots node must not nest contextTiers; (4) date ranges of multiple timeRules in the same pricing container (model root or provider entry) must not overlap; (5) a matched tier uses only its own dailySlots (never the container root peak price); (6) contextTier selection = largest threshold <= contextSize with contextSize = input + cacheRead; (7) two dailySlots that can apply on the same calendar date (by intersecting daysOfWeek or calendar workDays) must not have overlapping windows, and a slot without daysOfWeek applies to every day; (8) aliasPatterns must compile using the documented portable syntax, match the entire model name case-insensitively with the consumer-supplied ECMAScript i flag only, and preserve mandatory model identity components such as fast; (9) model identification uses globally staged exact modelId, exact aliases, then regex fallback (all three stages ignore ASCII letter case), with cross-model ambiguity reported as an error; (10) every dailySlot.calendar key must exist in top-level calendars, every offDays/workDays entry must be a real Gregorian YYYY-MM-DD date, offDays and workDays within one calendar must be disjoint, and date matching precedence is offDays (force all-day off-peak) > workDays (bypass daysOfWeek) > daysOfWeek; (11) top-level providers keys and aliases must be globally unique under ASCII case folding without '/' or whitespace, every model.providers[].providerId must exist in top-level providers and be unique within the model, and when providerOnly is true the model must have at least one provider entry, all four root costs must be 0, and root dailySlots/contextTiers/timeRules must be empty (consumers must not fall back to the root placeholder price and instead report provider-required).",
   "title": "model_pricing.json schema",
   "description": "LLM model pricing table. Currency RMB; unit price per million tokens. See README.md for the full specification.",
   "type": "object",
@@ -48,6 +48,15 @@
         "pattern": "^[a-z0-9-]+$"
       },
       "additionalProperties": { "$ref": "#/definitions/calendar" }
+    },
+    "providers": {
+      "type": "object",
+      "description": "Optional canonical provider/channel/subscription registry referenced by models[].providers[].providerId. Keys prefer pi-ai provider IDs.",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]*$"
+      },
+      "additionalProperties": { "$ref": "#/definitions/provider" }
     },
     "models": {
       "type": "array",
@@ -105,7 +114,83 @@
             "pattern": "^\\^.*\\$$"
           }
         },
-        "family": { "type": "string", "minLength": 1 }
+        "family": { "type": "string", "minLength": 1 },
+        "providerOnly": {
+          "type": "boolean",
+          "default": false,
+          "description": "When true, this model has no official root pricing; root costs are 0 solely for older-consumer compatibility and consumers must match an entry in providers[] or report provider-required."
+        },
+        "providers": {
+          "type": "array",
+          "default": [],
+          "description": "Optional per-provider/channel/subscription pricing overrides reusing the three-layer pricing structure.",
+          "items": { "$ref": "#/definitions/providerPricing" }
+        }
+      }
+    },
+    "provider": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label"],
+      "properties": {
+        "label": { "type": "string", "minLength": 1 },
+        "kind": {
+          "type": "string",
+          "enum": ["official", "gateway", "host", "subscription"],
+          "description": "Optional billing entity category: official (regional/official platform), gateway (router/aggregator), host (third-party inference host), subscription (membership/plan credits)."
+        },
+        "aliases": {
+          "type": "array",
+          "uniqueItems": true,
+          "description": "Optional ASCII case-insensitive exact aliases mapping alternate client spellings or identically priced plan tiers to this canonical provider ID. Must not contain '/' or whitespace.",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^/\\s]+$"
+          }
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://",
+          "description": "Optional official pricing or model documentation URL."
+        }
+      }
+    },
+    "providerPricing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "providerId",
+        "inputCostPerMillion",
+        "outputCostPerMillion",
+        "cacheReadCostPerMillion",
+        "cacheCreationCostPerMillion"
+      ],
+      "properties": {
+        "providerId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "description": "Canonical provider key defined in top-level providers."
+        },
+        "inputCostPerMillion": { "type": "number", "minimum": 0 },
+        "outputCostPerMillion": { "type": "number", "minimum": 0 },
+        "cacheReadCostPerMillion": { "type": "number", "minimum": 0 },
+        "cacheCreationCostPerMillion": { "type": "number", "minimum": 0 },
+        "dailySlots": {
+          "type": "array",
+          "description": "Provider-root peak/off-peak override. Empty array = all-day off-peak.",
+          "items": { "$ref": "#/definitions/dailySlot" }
+        },
+        "contextTiers": {
+          "type": "array",
+          "description": "Context tiers scoped to this provider.",
+          "items": { "$ref": "#/definitions/contextTier" }
+        },
+        "timeRules": {
+          "type": "array",
+          "description": "Time ranges (absolute Unix dates) scoped to this provider. Ranges within one provider entry must not overlap.",
+          "items": { "$ref": "#/definitions/timeRule" }
+        }
       }
     },
     "contextTier": {

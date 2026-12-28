@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { activeContainer, activePeakSlot, chinaClock, compactPriceText, contextNodes, patternMatches, peakText, priceText, resolveModel, resolvePrice, searchModels, slotMatches } from '../src/lib/pricing.ts';
+import { activeContainer, activePeakSlot, chinaClock, compactPriceText, contextNodes, patternMatches, peakText, priceText, resolveModel, resolvePrice, resolvePricingRoute, searchModels, slotMatches } from '../src/lib/pricing.ts';
 import type { Costs, DailySlot, Model, PricingTable } from '../src/lib/pricing.ts';
 import { familyColor } from '../src/lib/families.ts';
 import { familyLabel, messages, ruleLabel } from '../src/lib/i18n.ts';
@@ -109,10 +109,12 @@ test('currency conversion preserves zero and tiny nonzero prices and describes m
 test('both languages cover all interface keys and existing rule labels', () => {
   assert.deepEqual(Object.keys(messages.zh).sort(), Object.keys(messages.en).sort());
   for (const entry of source.models) {
-    for (const container of [entry, ...(entry.timeRules ?? [])]) {
-      if ('label' in container) assert.doesNotMatch(ruleLabel(container.label, 'en'), /[\u4e00-\u9fff]/);
-      for (const node of [container, ...(container.contextTiers ?? [])]) {
-        for (const daily of node.dailySlots ?? []) assert.doesNotMatch(ruleLabel(daily.label, 'en'), /[\u4e00-\u9fff]/);
+    for (const root of [entry, ...(entry.providers ?? [])]) {
+      for (const container of [root, ...(root.timeRules ?? [])]) {
+        if ('label' in container) assert.doesNotMatch(ruleLabel(container.label, 'en'), /[\u4e00-\u9fff]/);
+        for (const node of [container, ...(container.contextTiers ?? [])]) {
+          for (const daily of node.dailySlots ?? []) assert.doesNotMatch(ruleLabel(daily.label, 'en'), /[\u4e00-\u9fff]/);
+        }
       }
     }
   }
@@ -166,4 +168,37 @@ test('all listed families have bilingual labels and distinct theme colors', () =
     const theme = familyColor(family.id);
     assert.ok(theme.color.startsWith('#') && theme.lightColor.startsWith('#'));
   }
+});
+
+test('two-dimensional provider pricing resolution and provider-aware search work on the live table', () => {
+  const cc = resolvePricingRoute(source, 'commandcode/deepseek/deepseek-v4.1-flash-fast');
+  assert.equal(cc.status, 'matched');
+  assert.equal(cc.pricingSource, 'provider');
+  assert.equal(cc.model.modelId, 'deepseek-v4.1-flash-fast');
+  assert.equal(cc.providerId, 'commandcode');
+  assert.equal(resolvePrice(cc.root, seconds('2026-10-08T10:00:00+08:00'), 0, source.calendars).inputCostPerMillion, 2.24);
+  assert.equal(resolvePrice(cc.root, seconds('2026-10-01T10:00:00+08:00'), 0, source.calendars).inputCostPerMillion, 2.24);
+  assert.equal(resolvePrice(cc.root, seconds('2026-10-08T12:00:00+08:00'), 0, source.calendars).inputCostPerMillion, 1.12);
+
+  const og = resolvePricingRoute(source, 'deepseek-v4.1-flash-fast', 'opencode-go-plus');
+  assert.equal(og.status, 'matched');
+  assert.equal(og.providerId, 'opencode-go');
+  assert.equal(og.root.inputCostPerMillion, 2.1);
+
+  const vg = resolvePricingRoute(source, 'deepseek/deepseek-v4.1-flash-1214-fast', 'vercel');
+  assert.equal(vg.status, 'matched');
+  assert.equal(vg.providerId, 'vercel-ai-gateway');
+  assert.equal(vg.root.inputCostPerMillion, 3.5);
+
+  const missing = resolvePricingRoute(source, 'deepseek-v4.1-flash-fast');
+  assert.equal(missing.status, 'provider-required');
+  assert.equal(missing.model.modelId, 'deepseek-v4.1-flash-fast');
+
+  const fallback = resolvePricingRoute(source, 'deepseek-v4.1-flash', 'opencode-go');
+  assert.equal(fallback.status, 'matched');
+  assert.equal(fallback.pricingSource, 'default');
+  assert.equal(fallback.root.inputCostPerMillion, 1);
+
+  assert.equal(searchModels(source.models, 'commandcode/deepseek/deepseek-v4.1-flash-fast', source.providers)[0]?.modelId, 'deepseek-v4.1-flash-fast');
+  assert.ok(searchModels(source.models, 'Command Code', source.providers).some(m => m.modelId === 'deepseek-v4.1-flash-fast'));
 });

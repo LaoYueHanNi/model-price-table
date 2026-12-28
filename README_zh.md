@@ -30,6 +30,14 @@ LLM 模型定价表 [`model_pricing.json`](./model_pricing.json)。
       "offDays": ["2026-10-01", "2026-10-02"]
     }
   },
+  "providers": {
+    "opencode-go": {
+      "label": "OpenCode Go",
+      "kind": "subscription",
+      "aliases": ["opencode-go-plus", "opencode-go-teams"],
+      "url": "https://opencode.ai/docs/console/go/"
+    }
+  },
   "models": [ /* ... */ ]
 }
 ```
@@ -42,6 +50,7 @@ LLM 模型定价表 [`model_pricing.json`](./model_pricing.json)。
 | `usdExchangeRate` | 美元汇率（1 美元兑人民币元），用于换算美元计价；默认 `7` |
 | `families` | 可选，模型家族筛选列表 |
 | `calendars` | 可选，命名节假日/例外日历映射，供 `dailySlots[].calendar` 引用 |
+| `providers` | 可选，规范渠道/托管商/订阅套餐注册表，供 `models[].providers[].providerId` 引用；键名优先对齐 DSH 引入的 `pi-ai` 包写法 |
 | `models` | 模型定价数组 |
 
 ### 美元计价
@@ -60,7 +69,7 @@ usd_price = rmb_price / usdExchangeRate
 
 建议始终写出（无则空数组 / 空字符串）：
 
-- `contextTiers`、`timeRules`、`dailySlots`、`aliasPatterns`、`family`
+- `contextTiers`、`timeRules`、`dailySlots`、`aliasPatterns`、`family`（有渠道差异定价时补充 `providers` 与按需 `providerOnly`）
 
 `aliases` 已废弃。示例保留空数组以展示兼容形式；新模型可省略该字段或写 `[]`，但不得在其中新增别名值。
 
@@ -76,11 +85,12 @@ usd_price = rmb_price / usdExchangeRate
   "timeRules": [],
   "aliases": [],
   "aliasPatterns": [],
-  "family": "gpt"
+  "family": "gpt",
+  "providers": []
 }
 ```
 
-**缺省兼容**：未写 `dailySlots` / `contextTiers` / `timeRules` / `aliasPatterns` 时按 `[]` 处理。
+**缺省兼容**：未写 `dailySlots` / `contextTiers` / `timeRules` / `aliasPatterns` / `providers` 时按 `[]` 处理；未写 `providerOnly` 时按 `false` 处理。
 
 ## 模型识别：`aliases[]` 和 `aliasPatterns[]`
 
@@ -114,6 +124,36 @@ usd_price = rmb_price / usdExchangeRate
 **模型身份不可省略：** `fast`、`pro`、`mini` 等模型变体是模型身份的一部分，不是可移除的思考级别。普通模型正则必须拒绝这些变体。Fast 模型使用独立 `modelId`，其正则必须包含 `fast`，即使 API 将思考级别放在它前面。例如 `grok-4.7-fast-high` 和 `grok-4.7-high-fast` 都属于 `grok-4.7-fast`，不能匹配到 `grok-4.7`。禁止将 `-fast` 设为可选，或删除它后推断同价。模型身份中已有的 `max`（例如 `gpt-5.1-codex-max`）同样必须保留。
 
 **兼容性：** 增加正则时保留已有 `modelId` 和 `aliases`。忽略未知字段的消费端可继续精确匹配；使用旧版严格 Schema（`additionalProperties: false`）的消费端必须先升级 Schema，才能加载此字段。正则回退需要消费端实现，本数据仓库不包含消费端解析器。大小写不敏感的识别同样需要消费端支持：必须同步更新精确名称比较和正则编译方式，仅刷新定价表不能改变旧解析器的行为。增删或修改正则、改变模型识别语义时，必须递增 `version` 并刷新 `updatedAt`。
+
+## 渠道 / 订阅差异定价：`providers` 与 `providerOnly`
+
+本表始终以**模型作为一级元素**：模型根节点表达模型身份与原厂官方默认价；当某模型在特定托管商、聚合网关或订阅套餐下存在独立定价（或原厂尚无公开官方价）时，通过顶层 `providers` 注册表与模型内 `providers[]` 表达。
+
+### 顶层 `providers` 注册表
+
+键名匹配 `^[a-z0-9][a-z0-9-]*$`，**优先采用 DSH 引入的 `pi-ai` 包中的 provider ID**（如 `opencode`、`opencode-go`、`vercel-ai-gateway`、`qwen-token-plan-individual-cn`、`zai-coding-cn`）；`pi-ai` 未收录的采用社区通用小写标识（如 `commandcode`）。
+
+| 字段 | 说明 |
+|------|------|
+| `label` | 必填，渠道/订阅展示名（如 `Command Code`、`OpenCode Go`） |
+| `kind` | 可选，计费主体分类：`official`（原厂分站）/ `gateway`（聚合网关）/ `host`（第三方推理托管）/ `subscription`（订阅套餐折算） |
+| `aliases` | 可选，去重字符串数组（不含 `/` 与空白），ASCII 大小写不敏感，全局唯一且不与任何 `providerId` 冲突；用于归一化跨客户端拼写（如 `command-code` → `commandcode`）及同价订阅档位（如 `opencode-go-plus` → `opencode-go`） |
+| `url` | 可选，官方定价或模型文档的 HTTPS 链接 |
+
+### 模型内 `providers[]` 与 `providerOnly`
+
+- **`providers[]`**：每项包含必填 `providerId`（必须已在顶层 `providers` 注册，同模型内不得重复）并完整复用三层定价结构（四维单价 + 可选 `dailySlots` / `contextTiers` / `timeRules`）。渠道节点内不放 `aliasPatterns`，模型身份与渠道身份保持正交。
+- **`providerOnly`**：可选布尔值（默认 `false`）。当模型尚无原厂官方价（如 `deepseek-v4.1-flash-fast`）时设为 `true`：
+  - 校验约束：`providers` 必须至少有一项；根四维单价必须全为 `0`（仅作老客户端反序列化兼容占位）；根上不得配置 `dailySlots` / `contextTiers` / `timeRules`。
+  - 消费端语义：未命中任何渠道项时**不得回退根价 `0`**，必须返回独立的 `provider-required` 状态提示用户选择渠道或配置自定义定价。
+
+### 二维解析顺序 `(rawModel, rawProvider?)`
+
+1. **Provider 归一化**：将显式 `rawProvider` 按 ASCII 大小写折叠查询顶层 `providers`（键与 `aliases`）；未传或未命中（如采集器泛称 `"DSH"` 或自建代理名）时暂置空。
+2. **模型识别与可选前缀提取**：
+   - 先用完整 `rawModel` 执行全局三阶段模型识别（确保 `openrouter/free` 等自带 `/` 的模型名不被拆坏）。
+   - 仅当完整名未命中且 `rawModel` 可按 `/` 切为多段非空片段时：若 `canonicalProvider` 仍为空且首段命中顶层 `providers`，自动提取该 `canonicalProvider` 并以剩余片段尝试识别；仍未命中再回退最后一段（剥离 `deepseek/`、`auto/` 等厂商/路由前缀）。
+3. **定价根选择**：若 `canonicalProvider` 命中 `model.providers[]` 则取该渠道节点；否则若 `model.providerOnly === true` 返回 `provider-required`；否则回退模型根默认价。最终定价根进入下方三层定价规则。
 
 ## 三层定价（互斥命中，唯一单价）
 

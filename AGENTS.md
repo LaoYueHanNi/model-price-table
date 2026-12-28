@@ -9,13 +9,13 @@ This repository maintains **`model_pricing.json`**, a machine-readable pricing t
 ## Repository rules
 1. `model_pricing.json` is the **only source of truth** for model pricing.
 2. Currency: **RMB**. Unit price: **per million tokens**.
-3. Top-level fields: `version` (int), `updatedAt` (Unix seconds), `currency` (`"RMB"`), `usdExchangeRate` (number, RMB per USD, default `7`, used for USD-denominated pricing), optional `families`, optional `calendars` (named holiday/exception calendars), and `models` (array of model entries).
+3. Top-level fields: `version` (int), `updatedAt` (Unix seconds), `currency` (`"RMB"`), `usdExchangeRate` (number, RMB per USD, default `7`, used for USD-denominated pricing), optional `families`, optional `calendars` (named holiday/exception calendars), optional `providers` (canonical provider/channel/subscription registry), and `models` (array of model entries).
 4. Every model entry requires `modelId` plus the four cost fields:
    - `inputCostPerMillion`
    - `outputCostPerMillion`
    - `cacheReadCostPerMillion`
    - `cacheCreationCostPerMillion`
-5. Optional per model: `dailySlots`, `contextTiers`, `timeRules`, `aliases`, `aliasPatterns`, `family`.
+5. Optional per model: `dailySlots`, `contextTiers`, `timeRules`, `aliases`, `aliasPatterns`, `family`, `providerOnly`, `providers`.
 6. All JSON must parse and strictly match the documented shape (exact field names, casing, and types).
 
 ## Model identification (before pricing)
@@ -26,6 +26,13 @@ This repository maintains **`model_pricing.json`**, a machine-readable pricing t
 - Multiple models matching at the same stage are an ambiguity error; never resolve by array order. Unknown names have no inferred price. After identification, apply the existing three-layer pricing rules.
 - `fast`, `pro`, `mini`, and other identity components are mandatory parts of distinct model IDs, not reasoning levels. Ordinary-model patterns must reject these variants; Fast-model patterns must require `fast`, including names with effort before `fast`. Preserve identity components such as `max` in `gpt-5.1-codex-max`.
 - Only group names confirmed to share the entire pricing rules. Retain existing IDs and aliases. Old strict-schema consumers must update their schema; regex fallback requires consumer support.
+
+## Provider / channel / subscription pricing (`providers` + `providerOnly`)
+- Top-level `providers` is an optional dictionary keyed by canonical `providerId` (`^[a-z0-9][a-z0-9-]*$`). **Prefer exact provider IDs from the `pi-ai` package used by DSH** (e.g. `opencode`, `opencode-go`, `vercel-ai-gateway`, `qwen-token-plan-individual-cn`, `zai-coding-cn`); for providers absent from `pi-ai`, use the established lowercase community slug (e.g. `commandcode`).
+- Each top-level provider entry requires `label` and accepts optional `kind` (`official` | `gateway` | `host` | `subscription`), `aliases` (ASCII case-insensitive exact strings without `/` or whitespace, globally unique across all provider IDs and aliases), and `url` (`https://...`).
+- Model-level `providers[]` holds per-provider pricing overrides. Each item carries `providerId` (must exist in top-level `providers`, unique within the model) plus the full three-layer pricing structure (`inputCostPerMillion`, `outputCostPerMillion`, `cacheReadCostPerMillion`, `cacheCreationCostPerMillion`, optional `dailySlots`, `contextTiers`, `timeRules`). Never put `aliasPatterns` inside `providers[]`.
+- When a model has no official vendor pricing yet (e.g. `deepseek-v4.1-flash-fast`), set `"providerOnly": true`, keep all four root cost fields at `0` for older-consumer compatibility, leave root `dailySlots`/`contextTiers`/`timeRules` empty, and define at least one entry in `providers[]`. New consumers must never fall back to root `0` when `providerOnly` is `true` and instead return `provider-required`.
+- Consumer resolution order for `(rawModel, rawProvider?)`: normalize explicit `rawProvider` via top-level `providers` (keys + `aliases`, ASCII case-insensitive); resolve full `rawModel` first (so `openrouter/free` stays intact); only if unmatched and `rawModel` contains `/`, extract a leading registered provider segment when explicit `rawProvider` was absent/unregistered and fall back to the remaining name then final segment; select `model.providers[]` match if present, else `provider-required` when `providerOnly: true`, else model root, then evaluate the three-layer rules unchanged.
 
 ## Pricing rules (three layers, mutually exclusive — exactly one price wins)
 1. **Container** — match `timeRules` (absolute Unix date ranges); else use the model root.
@@ -49,9 +56,9 @@ Constraints:
 
 ## Update / release checklist
 1. Refresh `updatedAt` to the current Unix time in seconds on every data change. Bump `version` (increment the integer) **only when the change can affect pricing resolution** — consumers use `version` to decide whether to re-fetch the table:
-   - **Must bump**: adding/removing/renaming a `modelId`; adding/removing `aliases`; adding/removing/changing `aliasPatterns`; changing any of the four cost fields; adding/removing/changing `contextTiers`, `timeRules`, `dailySlots`, `calendars`; changing `usdExchangeRate`; changing model-identification semantics such as case sensitivity.
-   - **May skip bump** (refresh `updatedAt` only): changes that cannot affect which price a request resolves to, e.g. display-only fields such as `families[].label` or a model's `family` value/rename.
-2. Validate the JSON: parses cleanly, matches the schema, all ranges/types correct. Compile patterns, check all known IDs/aliases for case-insensitive collisions and cross-model matches, and run `node --test tests/alias_patterns.test.cjs` for model-identity isolation.
+   - **Must bump**: adding/removing/renaming a `modelId`; adding/removing `aliases`; adding/removing/changing `aliasPatterns`; changing any of the four cost fields; adding/removing/changing `contextTiers`, `timeRules`, `dailySlots`, `calendars`, `providers` (top-level keys/`aliases` or model-level entries), or `providerOnly`; changing `usdExchangeRate`; changing model-identification semantics such as case sensitivity.
+   - **May skip bump** (refresh `updatedAt` only): changes that cannot affect which price a request resolves to, e.g. display-only fields such as `families[].label`, `providers.<id>.label`/`url`/`kind`, or a model's `family` value/rename.
+2. Validate the JSON: parses cleanly, matches the schema, all ranges/types correct. Compile patterns, check all known IDs/aliases for case-insensitive collisions and cross-model matches, and run `node --test tests/alias_patterns.test.cjs tests/calendars.test.cjs tests/providers.test.cjs` plus `npm --prefix website run check && npm --prefix website test`.
 3. If pricing semantics changed, update this guide and the README specs (both languages) plus the full example.
 4. Commit with a focused message, e.g.:
    - `pricing: add Model-X`

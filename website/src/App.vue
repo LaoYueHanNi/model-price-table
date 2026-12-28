@@ -20,14 +20,15 @@ import {
   foldAscii,
   peakText,
   priceText,
-  resolveModel,
+  providerDisplayRoots,
+  resolvePricingRoute,
   searchModels,
 } from './lib/pricing.ts';
-import type { CostField, Currency, Language, Model, PricingTable } from './lib/pricing.ts';
+import type { CostField, Currency, Language, Model, PricingNode, PricingTable } from './lib/pricing.ts';
 import { familyColor } from './lib/families.ts';
 import { familyLabel, text } from './lib/i18n.ts';
 
-type FeatureFilter = 'all' | 'free' | 'tiers' | 'periods' | 'peak';
+type FeatureFilter = 'all' | 'free' | 'providers' | 'tiers' | 'periods' | 'peak';
 type SortKey =
   | 'source'
   | 'name'
@@ -141,27 +142,73 @@ const families = computed(() => {
 const familyName = (model: Model) => families.value.find(family => family.id === (model.family ?? 'unassigned'))?.label ?? model.family;
 
 const searchResult = computed(() => {
-  try { return { models: searchModels(table.value?.models ?? [], query.value), ambiguous: false }; }
+  try { return { models: searchModels(table.value?.models ?? [], query.value, table.value?.providers), ambiguous: false }; }
   catch { return { models: [], ambiguous: true }; }
 });
 
 const exactMatch = computed(() => {
-  if (!query.value || searchResult.value.ambiguous) return undefined;
-  const model = resolveModel(table.value?.models ?? [], query.value);
-  return model && foldAscii(model.modelId) !== foldAscii(query.value) ? model : undefined;
+  if (!query.value || searchResult.value.ambiguous || !table.value) return undefined;
+  const route = resolvePricingRoute(table.value, query.value);
+  if (route.status === 'unmatched') return undefined;
+  const matchedProviderId = route.status === 'matched' ? route.providerId : undefined;
+  if (foldAscii(route.model.modelId) === foldAscii(query.value) && !matchedProviderId) return undefined;
+  return {
+    model: route.model,
+    providerId: matchedProviderId,
+    providerLabel: matchedProviderId ? (table.value.providers?.[matchedProviderId]?.label ?? matchedProviderId) : undefined,
+  };
 });
 
 const preparedAll = computed(() =>
   (table.value?.models ?? []).map(model => {
+    const providerCount = model.providers?.length ?? 0;
+    if (model.providerOnly && providerCount > 0) {
+      const pRows = providerDisplayRoots(model, now.value);
+      const ranges = {} as Record<CostField, { min: number; max: number; peakMin?: number; peakMax?: number }>;
+      const sortNode: PricingNode = {
+        inputCostPerMillion: 0,
+        outputCostPerMillion: 0,
+        cacheReadCostPerMillion: 0,
+        cacheCreationCostPerMillion: 0,
+      };
+      for (const field of costFields) {
+        const vals = pRows.map(item => item.node[field]);
+        const min = Math.min(...vals);
+        const max = Math.max(...vals);
+        const peakVals = pRows.flatMap(item => (item.node.dailySlots ?? []).map(slot => slot[field]));
+        ranges[field] = {
+          min,
+          max,
+          ...(peakVals.length ? { peakMin: Math.min(...peakVals), peakMax: Math.max(...peakVals) } : {}),
+        };
+        sortNode[field] = min;
+      }
+      const hasTiers = pRows.some(item => item.hasTiers);
+      const hasPeak = pRows.some(item => item.hasPeak);
+      const hasPeriods = (model.providers ?? []).some(entry => Boolean(entry.timeRules?.length));
+      const livePeak = pRows.map(item => activePeakSlot(item.node, now.value, table.value?.calendars)).find(Boolean);
+      const isFree = pRows.every(item => item.node.inputCostPerMillion === 0 && item.node.outputCostPerMillion === 0);
+      let estimate;
+      let estimateMax: number | undefined;
+      if (calculatorUsage.value) {
+        const estimates = (model.providers ?? []).map(entry => estimateCost(entry, calculatorUsage.value!, now.value, table.value?.calendars));
+        estimates.sort((a, b) => a.total - b.total);
+        estimate = estimates[0];
+        estimateMax = estimates[estimates.length - 1]?.total;
+      }
+      return { model, node: sortNode, ranges, providerCount, hasTiers, hasPeak, hasPeriods, livePeak, isFree, estimate, estimateMax };
+    }
     const container = activeContainer(model, now.value);
     const bands = contextNodes(container);
     const node = bands[0]!.node;
-    const hasTiers = bands.length > 1;
-    const hasPeak = bands.some(band => Boolean(band.node.dailySlots?.length));
+    const pRows = providerCount > 0 ? providerDisplayRoots(model, now.value) : [];
+    const hasTiers = bands.length > 1 || pRows.some(item => item.hasTiers);
+    const hasPeak = bands.some(band => Boolean(band.node.dailySlots?.length)) || pRows.some(item => item.hasPeak);
+    const hasPeriods = Boolean(model.timeRules?.length) || (model.providers ?? []).some(entry => Boolean(entry.timeRules?.length));
     const livePeak = activePeakSlot(node, now.value, table.value?.calendars);
     const isFree = node.inputCostPerMillion === 0 && node.outputCostPerMillion === 0;
     const estimate = calculatorUsage.value ? estimateCost(model, calculatorUsage.value, now.value, table.value?.calendars) : undefined;
-    return { model, node, hasTiers, hasPeak, livePeak, isFree, estimate };
+    return { model, node, ranges: undefined, providerCount, hasTiers, hasPeak, hasPeriods, livePeak, isFree, estimate, estimateMax: undefined };
   })
 );
 
@@ -170,8 +217,9 @@ const featureCounts = computed(() => {
   return {
     all: list.length,
     free: list.filter(r => r.isFree).length,
+    providers: list.filter(r => r.providerCount > 0).length,
     tiers: list.filter(r => r.hasTiers).length,
-    periods: list.filter(r => Boolean(r.model.timeRules?.length)).length,
+    periods: list.filter(r => r.hasPeriods).length,
     peak: list.filter(r => r.hasPeak).length,
   };
 });
@@ -182,8 +230,9 @@ const rows = computed(() => {
     if (!allowedIds.has(row.model.modelId)) return false;
     if (selectedFamily.value && (row.model.family ?? 'unassigned') !== selectedFamily.value) return false;
     if (featureFilter.value === 'free') return row.isFree;
+    if (featureFilter.value === 'providers') return row.providerCount > 0;
     if (featureFilter.value === 'tiers') return row.hasTiers;
-    if (featureFilter.value === 'periods') return Boolean(row.model.timeRules?.length);
+    if (featureFilter.value === 'periods') return row.hasPeriods;
     if (featureFilter.value === 'peak') return row.hasPeak;
     return true;
   });
@@ -222,6 +271,9 @@ function barWidth(value: number, scaleKey: string) {
 }
 
 const fmt = (value: number) => exactPrecision.value ? priceText(value, currency.value, rate.value) : compactPriceText(value, currency.value, rate.value);
+const fmtRange = (min: number, max: number) => min === max ? fmt(min) : `${fmt(min)}–${fmt(max)}`;
+const fmtExactRange = (min: number, max: number) =>
+  min === max ? priceText(min, currency.value, rate.value) : `${priceText(min, currency.value, rate.value)}–${priceText(max, currency.value, rate.value)}`;
 const fmtPeak = (node: typeof rows.value[number]['node'], field: CostField) =>
   exactPrecision.value ? peakText(node, field, currency.value, rate.value) : compactPeakText(node, field, currency.value, rate.value);
 
@@ -372,6 +424,9 @@ async function loadData() {
       || !Number.isFinite(data.usdExchangeRate ?? 7) || (data.usdExchangeRate ?? 7) <= 0) throw new Error('Invalid pricing data');
     for (const model of data.models) {
       if (typeof model.modelId !== 'string' || costFields.some(field => !Number.isFinite(model[field]) || model[field] < 0)) throw new Error('Invalid model');
+      for (const entry of model.providers ?? []) {
+        if (typeof entry.providerId !== 'string' || costFields.some(field => !Number.isFinite(entry[field]) || entry[field] < 0)) throw new Error('Invalid provider pricing');
+      }
       for (const pattern of model.aliasPatterns ?? []) new RegExp(pattern, 'i');
     }
     table.value = data;
@@ -604,6 +659,9 @@ const number = (value: number) => new Intl.NumberFormat('en-US').format(value);
             <button type="button" class="filter-chip" :class="{ active: featureFilter === 'free' }" @click="featureFilter = 'free'">
               {{ t('filterFree') }} <span>{{ featureCounts.free }}</span>
             </button>
+            <button v-if="featureCounts.providers > 0" type="button" class="filter-chip" :class="{ active: featureFilter === 'providers' }" @click="featureFilter = 'providers'">
+              {{ t('filterProviders') }} <span>{{ featureCounts.providers }}</span>
+            </button>
             <button type="button" class="filter-chip" :class="{ active: featureFilter === 'tiers' }" @click="featureFilter = 'tiers'">
               {{ t('filterTiers') }} <span>{{ featureCounts.tiers }}</span>
             </button>
@@ -632,7 +690,11 @@ const number = (value: number) => new Intl.NumberFormat('en-US').format(value);
         <p v-if="exactMatch" class="match-note">
           <AppIcon name="spark" />
           <span>{{ t('exactMatch') }}</span>
-          <code>{{ exactMatch.modelId }}</code>
+          <code>{{ exactMatch.model.modelId }}</code>
+          <template v-if="exactMatch.providerLabel">
+            <span>· {{ t('providerResolvedVia') }}</span>
+            <code>{{ exactMatch.providerLabel }}</code>
+          </template>
         </p>
 
         <!-- Main Pricing Matrix -->
@@ -751,8 +813,14 @@ const number = (value: number) => new Intl.NumberFormat('en-US').format(value);
                       {{ familyName(row.model) }}
                     </span>
                     <span v-if="row.isFree" class="rule-badge badge-free">{{ t('freeBadge') }}</span>
+                    <span v-if="row.model.providerOnly" class="rule-badge badge-provider" :title="t('providerOnlyRangeHint')">
+                      {{ t('providerCountBadge').replace('{count}', String(row.providerCount)) }}
+                    </span>
+                    <span v-else-if="row.providerCount > 0" class="rule-badge badge-provider">
+                      +{{ t('providerCountBadge').replace('{count}', String(row.providerCount)) }}
+                    </span>
                     <span v-if="row.hasTiers" class="rule-badge badge-tier">{{ t('tierBadge') }}</span>
-                    <span v-if="row.model.timeRules?.length" class="rule-badge badge-period">{{ t('periodBadge') }}</span>
+                    <span v-if="row.hasPeriods" class="rule-badge badge-period">{{ t('periodBadge') }}</span>
                     <span v-if="row.livePeak" class="rule-badge badge-peak-live">
                       <i class="status-dot dot-peak" aria-hidden="true"></i>{{ t('peakActiveNow') }}
                     </span>
@@ -768,20 +836,38 @@ const number = (value: number) => new Intl.NumberFormat('en-US').format(value);
                   class="numeric price-cell"
                   :data-label="t(labels[idx]!)"
                 >
-                  <span
-                    class="base-price"
-                    :class="{ 'is-zero': row.node[field] === 0 }"
-                    :title="`${t('offPeak')}: ${priceText(row.node[field], currency, rate)} ${currency} / 1M`"
-                  >
-                    {{ fmt(row.node[field]) }}
-                  </span>
-                  <span
-                    v-if="row.node.dailySlots?.length"
-                    class="peak-price"
-                    :title="`${t('peak')}: ${peakText(row.node, field, currency, rate)} ${currency} / 1M`"
-                  >
-                    <i></i>{{ fmtPeak(row.node, field) }}
-                  </span>
+                  <template v-if="row.ranges">
+                    <span
+                      class="base-price"
+                      :class="{ 'is-zero': row.ranges[field].max === 0 }"
+                      :title="`${t('providerOnlyRangeHint')}: ${fmtExactRange(row.ranges[field].min, row.ranges[field].max)} ${currency} / 1M`"
+                    >
+                      {{ fmtRange(row.ranges[field].min, row.ranges[field].max) }}
+                    </span>
+                    <span
+                      v-if="row.ranges[field].peakMin !== undefined"
+                      class="peak-price"
+                      :title="`${t('peak')}: ${fmtExactRange(row.ranges[field].peakMin!, row.ranges[field].peakMax!)} ${currency} / 1M`"
+                    >
+                      <i></i>{{ fmtRange(row.ranges[field].peakMin!, row.ranges[field].peakMax!) }}
+                    </span>
+                  </template>
+                  <template v-else>
+                    <span
+                      class="base-price"
+                      :class="{ 'is-zero': row.node[field] === 0 }"
+                      :title="`${t('offPeak')}: ${priceText(row.node[field], currency, rate)} ${currency} / 1M`"
+                    >
+                      {{ fmt(row.node[field]) }}
+                    </span>
+                    <span
+                      v-if="row.node.dailySlots?.length"
+                      class="peak-price"
+                      :title="`${t('peak')}: ${peakText(row.node, field, currency, rate)} ${currency} / 1M`"
+                    >
+                      <i></i>{{ fmtPeak(row.node, field) }}
+                    </span>
+                  </template>
                   <div v-if="showBars" class="price-bar-track" aria-hidden="true">
                     <span class="price-bar-fill" :class="`bar-${idx}`" :style="{ width: barWidth(row.node[field], field) }"></span>
                   </div>
@@ -794,12 +880,15 @@ const number = (value: number) => new Intl.NumberFormat('en-US').format(value);
                 >
                   <span
                     class="base-price estimate-val"
-                    :title="row.estimate ? `${t('exactValueHint')}: ${priceText(row.estimate.total, currency, rate)} ${currency}` : ''"
+                    :title="row.estimate ? `${t('exactValueHint')}: ${row.estimateMax !== undefined ? fmtExactRange(row.estimate.total, row.estimateMax) : priceText(row.estimate.total, currency, rate)} ${currency}` : ''"
                   >
-                    <template v-if="row.estimate">{{ currency === 'RMB' ? '¥' : '$' }}{{ fmt(row.estimate.total) }}</template>
+                    <template v-if="row.estimate">
+                      {{ currency === 'RMB' ? '¥' : '$' }}{{ row.estimateMax !== undefined ? fmtRange(row.estimate.total, row.estimateMax) : fmt(row.estimate.total) }}
+                    </template>
                     <template v-else>—</template>
                   </span>
-                  <small v-if="row.hasTiers" class="tier-ignored-tag" :title="t('tierIgnoredHint')">{{ t('baseRate').split('（')[0]!.split('(')[0] }}</small>
+                  <small v-if="row.model.providerOnly" class="tier-ignored-tag">{{ t('providerEstimateNote') }}</small>
+                  <small v-else-if="row.hasTiers" class="tier-ignored-tag" :title="t('tierIgnoredHint')">{{ t('baseRate').split('（')[0]!.split('(')[0] }}</small>
                   <div v-if="showBars && row.estimate" class="price-bar-track" aria-hidden="true">
                     <span class="price-bar-fill bar-estimate" :style="{ width: barWidth(row.estimate.total, 'estimate') }"></span>
                   </div>
@@ -907,6 +996,8 @@ const number = (value: number) => new Intl.NumberFormat('en-US').format(value);
     :estimate="inspectedRow?.estimate"
     :usage="calculatorUsage"
     :calendars="table?.calendars"
+    :providers="table?.providers"
+    :initial-provider-id="exactMatch && exactMatch.model.modelId === inspectedRow?.model.modelId ? exactMatch.providerId : undefined"
     :language="language"
     :currency="currency"
     :rate="rate"
@@ -929,6 +1020,7 @@ const number = (value: number) => new Intl.NumberFormat('en-US').format(value);
     :family-name="familyName"
     :usage="calculatorUsage"
     :calendars="table?.calendars"
+    :providers="table?.providers"
     :language="language"
     :currency="currency"
     :rate="rate"

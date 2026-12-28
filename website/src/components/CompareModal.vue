@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue';
 import AppIcon from './AppIcon.vue';
 import { familyColor } from '../lib/families.ts';
 import { activeContainer, compactPriceText, contextNodes, costFields, priceText } from '../lib/pricing.ts';
-import type { CostField, Currency, Language, Model, PricingCalendar, TimeRule } from '../lib/pricing.ts';
+import type { CostField, Currency, Language, Model, PricingCalendar, PricingRoot, ProviderMeta, TimeRule } from '../lib/pricing.ts';
 import { estimateCost } from '../lib/calculator.ts';
 import type { TokenUsage } from '../lib/calculator.ts';
 import { ruleLabel, text } from '../lib/i18n.ts';
@@ -14,6 +14,7 @@ const props = defineProps<{
   familyName: (model: Model) => string | undefined;
   usage?: TokenUsage;
   calendars?: Record<string, PricingCalendar>;
+  providers?: Record<string, ProviderMeta>;
   language: Language;
   currency: Currency;
   rate: number;
@@ -43,15 +44,34 @@ watch(() => props.open, isOpen => {
 
 const items = computed(() =>
   props.models.map(model => {
-    const container = activeContainer(model, props.now);
+    let source: PricingRoot = model;
+    let providerLabel = t('officialDefault');
+    if (model.providerOnly && model.providers?.length) {
+      let best = model.providers[0]!;
+      let bestScore = Infinity;
+      for (const entry of model.providers) {
+        const score = props.usage
+          ? estimateCost(entry, props.usage, props.now, props.calendars).total
+          : contextNodes(activeContainer(entry, props.now))[0]!.node.inputCostPerMillion;
+        if (score < bestScore) {
+          bestScore = score;
+          best = entry;
+        }
+      }
+      source = best;
+      providerLabel = props.providers?.[best.providerId]?.label ?? best.providerId;
+    }
+    const container = activeContainer(source, props.now);
     const bands = contextNodes(container);
     const baseNode = bands[0]!.node;
-    const estimate = props.usage ? estimateCost(model, props.usage, props.now, props.calendars) : undefined;
+    const estimate = props.usage ? estimateCost(source, props.usage, props.now, props.calendars) : undefined;
     const hasPeak = bands.some(b => b.node.dailySlots?.length);
     const periodLabel = 'label' in container ? ruleLabel((container as TimeRule).label, props.language) : t('basePeriod');
-    return { model, bands, baseNode, estimate, hasPeak, periodLabel };
+    return { model, bands, baseNode, estimate, hasPeak, periodLabel, providerLabel };
   })
 );
+
+const hasAnyProvider = computed(() => items.value.some(item => Boolean(item.model.providers?.length)));
 
 function minForField(field: CostField) {
   if (!items.value.length) return Infinity;
@@ -165,6 +185,13 @@ function onBackdropClick(event: MouseEvent) {
             >
               <span class="mono-val">{{ fmt(item.baseNode[field]) }}</span>
               <span v-if="items.length > 1 && item.baseNode[field] === minForField(field)" class="min-dot" :title="t('compareCheapest')"></span>
+            </td>
+          </tr>
+
+          <tr v-if="hasAnyProvider">
+            <th scope="row">{{ t('compareRowProvider') }}</th>
+            <td v-for="item in items" :key="item.model.modelId">
+              <span class="rule-badge" :class="item.model.providerOnly ? 'badge-provider' : ''">{{ item.providerLabel }}</span>
             </td>
           </tr>
 

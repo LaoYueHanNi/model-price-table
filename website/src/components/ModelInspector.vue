@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import AppIcon from './AppIcon.vue';
 import CostBreakdown from './CostBreakdown.vue';
 import ModelDetails from './ModelDetails.vue';
 import { familyColor } from '../lib/families.ts';
+import { estimateCost } from '../lib/calculator.ts';
 import type { CostEstimate, TokenUsage } from '../lib/calculator.ts';
-import type { Currency, Language, Model, PricingCalendar } from '../lib/pricing.ts';
+import type { Currency, Language, Model, PricingCalendar, PricingRoot, ProviderMeta } from '../lib/pricing.ts';
 import { text } from '../lib/i18n.ts';
 
 const props = defineProps<{
@@ -14,6 +15,8 @@ const props = defineProps<{
   estimate?: CostEstimate;
   usage?: TokenUsage;
   calendars?: Record<string, PricingCalendar>;
+  providers?: Record<string, ProviderMeta>;
+  initialProviderId?: string;
   language: Language;
   currency: Currency;
   rate: number;
@@ -35,7 +38,30 @@ const emit = defineEmits<{
 const t = (key: Parameters<typeof text>[1]) => text(props.language, key);
 const drawerEl = ref<HTMLElement>();
 const copied = ref<'id' | 'link' | ''>('');
+const selectedProviderId = ref<string>('');
 let timer: ReturnType<typeof setTimeout> | undefined;
+
+function resolveInitialProvider(model?: Model, preferred?: string) {
+  if (!model) return '';
+  const entries = model.providers ?? [];
+  if (preferred && entries.some(entry => entry.providerId === preferred)) return preferred;
+  if (model.providerOnly && entries.length > 0) return entries[0]!.providerId;
+  return '';
+}
+
+const activeRoot = computed<PricingRoot | undefined>(() => {
+  if (!props.model) return undefined;
+  if (selectedProviderId.value) {
+    const match = (props.model.providers ?? []).find(entry => entry.providerId === selectedProviderId.value);
+    if (match) return match;
+  }
+  return props.model;
+});
+
+const activeEstimate = computed<CostEstimate | undefined>(() => {
+  if (!props.usage || !activeRoot.value) return props.estimate;
+  return estimateCost(activeRoot.value, props.usage, props.now, props.calendars);
+});
 
 function flashCopied(kind: 'id' | 'link') {
   copied.value = kind;
@@ -73,12 +99,13 @@ function onKeydown(event: KeyboardEvent) {
   }
 }
 
-watch(() => props.model?.modelId, async id => {
+watch([() => props.model?.modelId, () => props.initialProviderId], async ([id, preferred]) => {
+  selectedProviderId.value = resolveInitialProvider(props.model, preferred);
   if (id) {
     await nextTick();
     drawerEl.value?.scrollTo({ top: 0 });
   }
-});
+}, { immediate: true });
 
 onMounted(() => window.addEventListener('keydown', onKeydown));
 onUnmounted(() => { window.removeEventListener('keydown', onKeydown); clearTimeout(timer); });
@@ -148,8 +175,8 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); clearTimeo
 
         <div class="inspector-body">
           <CostBreakdown
-            v-if="estimate && usage"
-            :estimate="estimate"
+            v-if="activeEstimate && usage"
+            :estimate="activeEstimate"
             :usage="usage"
             :language="language"
             :currency="currency"
@@ -159,11 +186,14 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); clearTimeo
           <ModelDetails
             :model="model"
             :calendars="calendars"
+            :providers="providers"
+            :selected-provider-id="selectedProviderId"
             :language="language"
             :currency="currency"
             :rate="rate"
             :now="now"
             :exact="exact"
+            @select-provider="selectedProviderId = $event"
           />
         </div>
       </aside>

@@ -78,3 +78,43 @@ test('calendar references, date validity, disjointness, and workDay overlap are 
   ];
   assert.throws(() => validatePricing(workDayOverlap), /overlapping daily windows/);
 });
+
+test('providers registry, provider references, aliases, and providerOnly constraints are validated', () => {
+  const zeroCost = { inputCostPerMillion: 0, outputCostPerMillion: 0, cacheReadCostPerMillion: 0, cacheCreationCostPerMillion: 0 };
+  const paidCost = { inputCostPerMillion: 1, outputCostPerMillion: 4, cacheReadCostPerMillion: 0.1, cacheCreationCostPerMillion: 0 };
+
+  const valid = fixture();
+  valid.providers = {
+    commandcode: { label: 'Command Code', kind: 'gateway', aliases: ['command-code'], url: 'https://commandcode.ai' },
+  };
+  valid.models[0] = { modelId: 'fast-only', ...zeroCost, providerOnly: true, providers: [{ providerId: 'commandcode', ...paidCost }] };
+  assert.doesNotThrow(() => validatePricing(valid));
+
+  const unknownProvider = structuredClone(valid);
+  unknownProvider.models[0].providers[0].providerId = 'missing-provider';
+  assert.throws(() => validatePricing(unknownProvider), /unknown provider reference/);
+
+  const dupProvider = structuredClone(valid);
+  dupProvider.models[0].providers.push({ providerId: 'commandcode', ...paidCost });
+  assert.throws(() => validatePricing(dupProvider), /duplicate provider pricing/);
+
+  const ambiguousAlias = structuredClone(valid);
+  ambiguousAlias.providers.other = { label: 'Other', aliases: ['COMMAND-CODE'] };
+  assert.throws(() => validatePricing(ambiguousAlias), /Ambiguous provider alias/);
+
+  const emptyProviderOnly = structuredClone(valid);
+  emptyProviderOnly.models[0].providers = [];
+  assert.throws(() => validatePricing(emptyProviderOnly), /at least one provider entry/);
+
+  const nonzeroRoot = structuredClone(valid);
+  nonzeroRoot.models[0].inputCostPerMillion = 1;
+  assert.throws(() => validatePricing(nonzeroRoot), /root costs must be 0/);
+
+  const rootSlots = structuredClone(valid);
+  rootSlots.models[0].dailySlots = [daily([1])];
+  assert.throws(() => validatePricing(rootSlots), /must not define root pricing rules/);
+
+  const providerOverlap = structuredClone(valid);
+  providerOverlap.models[0].providers[0].dailySlots = [daily([1]), daily([1])];
+  assert.throws(() => validatePricing(providerOverlap), /overlapping daily windows/);
+});

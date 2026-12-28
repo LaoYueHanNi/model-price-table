@@ -3,18 +3,26 @@ export type Currency = 'RMB' | 'USD';
 export const costFields = ['inputCostPerMillion', 'outputCostPerMillion', 'cacheReadCostPerMillion', 'cacheCreationCostPerMillion'] as const;
 export type CostField = typeof costFields[number];
 export type Costs = Record<CostField, number>;
+export type ProviderKind = 'official' | 'gateway' | 'host' | 'subscription';
+export type ProviderMeta = { label: string; kind?: ProviderKind; aliases?: string[]; url?: string };
 export type PricingCalendar = { label?: string; timeZone?: string; offDays?: string[]; workDays?: string[] };
 export type DailySlot = Costs & { label: string; windows: { startMinute: number; endMinute: number }[]; daysOfWeek?: number[]; calendar?: string };
 export type PricingNode = Costs & { dailySlots?: DailySlot[] };
 export type ContextTier = PricingNode & { threshold: number };
 export type Container = PricingNode & { contextTiers?: ContextTier[] };
 export type TimeRule = Container & { label: string; startTime: number; endTime: number };
-export type Model = Container & { modelId: string; family?: string; timeRules?: TimeRule[]; aliases?: string[]; aliasPatterns?: string[] };
-export type PricingTable = { version: number; updatedAt: number; currency: 'RMB'; usdExchangeRate?: number; families?: { id: string; label?: string }[]; calendars?: Record<string, PricingCalendar>; models: Model[] };
+export type PricingRoot = Container & { timeRules?: TimeRule[] };
+export type ProviderPricing = PricingRoot & { providerId: string };
+export type Model = PricingRoot & { modelId: string; family?: string; aliases?: string[]; aliasPatterns?: string[]; providerOnly?: boolean; providers?: ProviderPricing[] };
+export type PricingTable = { version: number; updatedAt: number; currency: 'RMB'; usdExchangeRate?: number; families?: { id: string; label?: string }[]; calendars?: Record<string, PricingCalendar>; providers?: Record<string, ProviderMeta>; models: Model[] };
+export type PricingResolution =
+  | { status: 'matched'; model: Model; pricingSource: 'default' | 'provider'; providerId?: string; root: PricingRoot }
+  | { status: 'provider-required'; model: Model; availableProviders: string[] }
+  | { status: 'unmatched' };
 export const TIME_ZONE = 'Asia/Shanghai';
 
-export function activeContainer(model: Model, unixSeconds: number): Container {
-  return (model.timeRules ?? []).find(rule => rule.startTime <= unixSeconds && unixSeconds <= rule.endTime) ?? model;
+export function activeContainer(source: PricingRoot, unixSeconds: number): Container {
+  return (source.timeRules ?? []).find(rule => rule.startTime <= unixSeconds && unixSeconds <= rule.endTime) ?? source;
 }
 
 export function contextNodes(container: Container) {
@@ -52,14 +60,24 @@ export function slotMatches(slot: DailySlot, unixSeconds: number, calendars?: Re
   return dayActive && slot.windows.some(window => window.startMinute <= minute && minute < window.endMinute);
 }
 
-export function resolvePrice(model: Model, unixSeconds: number, contextSize: number, calendars?: Record<string, PricingCalendar>): PricingNode {
-  const container = activeContainer(model, unixSeconds);
+export function resolvePrice(source: PricingRoot, unixSeconds: number, contextSize: number, calendars?: Record<string, PricingCalendar>): PricingNode {
+  const container = activeContainer(source, unixSeconds);
   const selected = contextNodes(container).filter(node => node.minimum <= contextSize).at(-1)!.node;
   return (selected.dailySlots ?? []).find(slot => slotMatches(slot, unixSeconds, calendars)) ?? selected;
 }
 
 export function foldAscii(value: string) {
   return value.replace(/[A-Z]/g, letter => letter.toLowerCase());
+}
+
+export function normalizeProviderId(providers: Record<string, ProviderMeta> | undefined, rawProvider?: string): string | undefined {
+  if (!providers || !rawProvider) return undefined;
+  const target = foldAscii(rawProvider);
+  for (const [id, meta] of Object.entries(providers)) {
+    if (foldAscii(id) === target) return id;
+    if ((meta.aliases ?? []).some(alias => foldAscii(alias) === target)) return id;
+  }
+  return undefined;
 }
 
 export function patternMatches(pattern: string, name: string) {
@@ -81,12 +99,70 @@ export function resolveModel(models: Model[], name: string): Model | undefined {
   }
 }
 
-export function searchModels(models: Model[], query: string) {
+export function resolvePricingRoute(
+  table: Pick<PricingTable, 'models' | 'providers'>,
+  rawModel: string,
+  rawProvider?: string,
+): PricingResolution {
+  let canonicalProvider = normalizeProviderId(table.providers, rawProvider);
+  let model = resolveModel(table.models, rawModel);
+  if (!model && rawModel.includes('/')) {
+    const segments = rawModel.split('/');
+    if (segments.length > 1 && segments.every(seg => seg !== '')) {
+      let rest: string | undefined;
+      const firstProvider = normalizeProviderId(table.providers, segments[0]);
+      if (firstProvider) {
+        if (!canonicalProvider) canonicalProvider = firstProvider;
+        rest = segments.slice(1).join('/');
+      }
+      if (rest) model = resolveModel(table.models, rest);
+      if (!model) model = resolveModel(table.models, segments[segments.length - 1]!);
+    }
+  }
+  if (!model) return { status: 'unmatched' };
+  if (canonicalProvider) {
+    const entry = (model.providers ?? []).find(item => item.providerId === canonicalProvider);
+    if (entry) {
+      return { status: 'matched', model, pricingSource: 'provider', providerId: canonicalProvider, root: entry };
+    }
+  }
+  if (model.providerOnly) {
+    return {
+      status: 'provider-required',
+      model,
+      availableProviders: (model.providers ?? []).map(item => item.providerId),
+    };
+  }
+  return { status: 'matched', model, pricingSource: 'default', root: model };
+}
+
+export function providerDisplayRoots(model: Model, unixSeconds: number): Array<{ providerId: string; entry: ProviderPricing; node: PricingNode; hasTiers: boolean; hasPeak: boolean }> {
+  return (model.providers ?? []).map(entry => {
+    const container = activeContainer(entry, unixSeconds);
+    const bands = contextNodes(container);
+    return {
+      providerId: entry.providerId,
+      entry,
+      node: bands[0]!.node,
+      hasTiers: bands.length > 1,
+      hasPeak: bands.some(band => Boolean(band.node.dailySlots?.length)),
+    };
+  });
+}
+
+export function searchModels(models: Model[], query: string, providers?: Record<string, ProviderMeta>) {
   if (!query) return models;
-  const exact = resolveModel(models, query);
-  if (exact) return [exact];
+  const route = resolvePricingRoute({ models, providers }, query);
+  if (route.status === 'matched' || route.status === 'provider-required') return [route.model];
   const needle = foldAscii(query);
-  return models.filter(model => [model.modelId, ...(model.aliases ?? [])].some(name => foldAscii(name).includes(needle)));
+  return models.filter(model => {
+    if ([model.modelId, ...(model.aliases ?? [])].some(name => foldAscii(name).includes(needle))) return true;
+    return (model.providers ?? []).some(entry => {
+      const meta = providers?.[entry.providerId];
+      const names = [entry.providerId, meta?.label ?? '', ...(meta?.aliases ?? [])];
+      return names.some(name => name !== '' && foldAscii(name).includes(needle));
+    });
+  });
 }
 
 export function priceText(value: number, currency: Currency, rate: number) {

@@ -61,6 +61,19 @@ export function validatePricing(table) {
     const offSet = new Set(offDays);
     for (const day of workDays) if (offSet.has(day)) fail(`calendars.${id}: ${day} cannot appear in both offDays and workDays`);
   }
+  const providers = table.providers ?? {};
+  const providerKeyOwners = new Map();
+  for (const [id, provider] of Object.entries(providers)) {
+    const foldedId = fold(id);
+    if (providerKeyOwners.has(foldedId)) fail(`Duplicate provider key: ${id}`);
+    providerKeyOwners.set(foldedId, id);
+    for (const alias of provider.aliases ?? []) {
+      if (/[\/\s]/.test(alias)) fail(`providers.${id}.aliases: invalid alias ${alias}`);
+      const foldedAlias = fold(alias);
+      if (providerKeyOwners.has(foldedAlias)) fail(`Ambiguous provider alias: ${alias}`);
+      providerKeyOwners.set(foldedAlias, id);
+    }
+  }
   const aliasOwners = new Map();
   const patterns = [];
   function nodeValid(node, path) {
@@ -90,14 +103,46 @@ export function validatePricing(table) {
     unique((node.contextTiers ?? []).map(tier => tier.threshold), `${path}.contextTiers.threshold`);
     for (const tier of node.contextTiers ?? []) nodeValid(tier, `${path}.tier(${tier.threshold})`);
   }
-  for (const model of table.models) {
-    nodeValid(model, model.modelId);
-    const rules = [...(model.timeRules ?? [])].sort((a, b) => a.startTime - b.startTime);
+  function containerValid(container, path) {
+    nodeValid(container, path);
+    const rules = [...(container.timeRules ?? [])].sort((a, b) => a.startTime - b.startTime);
     for (let index = 0; index < rules.length; index++) {
       const rule = rules[index];
-      if (rule.startTime > rule.endTime) fail(`${model.modelId}: invalid absolute time range`);
-      if (index && rules[index - 1].endTime >= rule.startTime) fail(`${model.modelId}: overlapping absolute time ranges`);
-      nodeValid(rule, `${model.modelId}.timeRule(${index})`);
+      if (rule.startTime > rule.endTime) fail(`${path}: invalid absolute time range`);
+      if (index && rules[index - 1].endTime >= rule.startTime) fail(`${path}: overlapping absolute time ranges`);
+      nodeValid(rule, `${path}.timeRule(${index})`);
+    }
+  }
+  for (const model of table.models) {
+    containerValid(model, model.modelId);
+    const providerEntries = model.providers ?? [];
+    const seenProviders = new Set();
+    for (const entry of providerEntries) {
+      if (!Object.prototype.hasOwnProperty.call(providers, entry.providerId)) {
+        fail(`${model.modelId}: unknown provider reference ${entry.providerId}`);
+      }
+      if (seenProviders.has(entry.providerId)) {
+        fail(`${model.modelId}: duplicate provider pricing ${entry.providerId}`);
+      }
+      seenProviders.add(entry.providerId);
+      containerValid(entry, `${model.modelId}.provider(${entry.providerId})`);
+    }
+    if (model.providerOnly) {
+      if (providerEntries.length === 0) {
+        fail(`${model.modelId}: providerOnly model must define at least one provider entry`);
+      }
+      const rootCosts = [
+        model.inputCostPerMillion,
+        model.outputCostPerMillion,
+        model.cacheReadCostPerMillion,
+        model.cacheCreationCostPerMillion,
+      ];
+      if (rootCosts.some(cost => cost !== 0)) {
+        fail(`${model.modelId}: providerOnly model root costs must be 0`);
+      }
+      if ((model.dailySlots?.length ?? 0) > 0 || (model.contextTiers?.length ?? 0) > 0 || (model.timeRules?.length ?? 0) > 0) {
+        fail(`${model.modelId}: providerOnly model must not define root pricing rules`);
+      }
     }
     for (const alias of model.aliases ?? []) {
       const owner = aliasOwners.get(fold(alias));

@@ -30,6 +30,14 @@ Run `npm ci` and `npm run dev` inside `website/`. See its README for validation,
       "offDays": ["2026-10-01", "2026-10-02"]
     }
   },
+  "providers": {
+    "opencode-go": {
+      "label": "OpenCode Go",
+      "kind": "subscription",
+      "aliases": ["opencode-go-plus", "opencode-go-teams"],
+      "url": "https://opencode.ai/docs/console/go/"
+    }
+  },
   "models": [ /* ... */ ]
 }
 ```
@@ -42,6 +50,7 @@ Run `npm ci` and `npm run dev` inside `website/`. See its README for validation,
 | `usdExchangeRate` | USD exchange rate (RMB per 1 USD); used to derive USD-denominated prices. Default `7` |
 | `families` | Optional; model-family filter list |
 | `calendars` | Optional; named holiday/exception calendars referenced by `dailySlots[].calendar` |
+| `providers` | Optional; canonical provider/host/subscription registry referenced by `models[].providers[].providerId` (keys prefer `pi-ai` provider IDs) |
 | `models` | Array of model pricing entries |
 
 ### USD-Denominated Pricing
@@ -60,7 +69,7 @@ Required: `modelId` + the four-dimension unit price.
 
 Recommended to always include (empty array / empty string when absent):
 
-- `contextTiers`, `timeRules`, `dailySlots`, `aliasPatterns`, `family`
+- `contextTiers`, `timeRules`, `dailySlots`, `aliasPatterns`, `family` (plus `providers` and optional `providerOnly` when per-provider pricing applies)
 
 `aliases` is deprecated. The examples retain an empty array to illustrate compatibility; new models may omit it or use `[]`, but must not add alias values there.
 
@@ -76,11 +85,12 @@ Recommended to always include (empty array / empty string when absent):
   "timeRules": [],
   "aliases": [],
   "aliasPatterns": [],
-  "family": "gpt"
+  "family": "gpt",
+  "providers": []
 }
 ```
 
-**Defaults**: omitted `dailySlots` / `contextTiers` / `timeRules` / `aliasPatterns` are treated as `[]`.
+**Defaults**: omitted `dailySlots` / `contextTiers` / `timeRules` / `aliasPatterns` / `providers` are treated as `[]`; omitted `providerOnly` defaults to `false`.
 
 ## Model Identification: `aliases[]` and `aliasPatterns[]`
 
@@ -114,6 +124,36 @@ This identification-only fragment omits required pricing fields. It matches `cla
 **Model identity is mandatory:** `fast`, `pro`, `mini`, and similar model-variant components are part of the model's identity, not removable reasoning levels. Ordinary-model patterns must reject those variants. A Fast model has its own `modelId` and patterns that require `fast`, even when an API places effort before it. For example, `grok-4.7-fast-high` and `grok-4.7-high-fast` belong to `grok-4.7-fast`; neither may match `grok-4.7`. Never make `-fast` optional or infer equivalent pricing by stripping it. If a model identity contains `max`, such as `gpt-5.1-codex-max`, keep that component mandatory too.
 
 **Compatibility:** retain existing `modelId` and `aliases` when adding patterns. Consumers that ignore unknown fields can continue exact matching, but consumers using the old strict schema (`additionalProperties: false`) must update their schema before loading this field. Regex fallback requires consumer support; this data repository does not implement the consumer resolver. Case-insensitive identification also requires consumer support: consumers must update both exact-name comparison and regex compilation; refreshing the table alone cannot change an older resolver. Adding, removing, or changing patterns, or changing identification semantics, requires a `version` bump and an `updatedAt` refresh.
+
+## Provider & Subscription Pricing: `providers` and `providerOnly`
+
+This table remains **model-first**: each entry in `models[]` defines a canonical model identity and its official vendor default pricing. When a specific host, gateway, or subscription plan charges different rates—or when no official vendor price exists yet—express those rates via top-level `providers` and per-model `providers[]`.
+
+### Top-Level `providers` Registry
+
+Keys match `^[a-z0-9][a-z0-9-]*$` and **prefer exact provider IDs from the `pi-ai` package used by DSH** (e.g. `opencode`, `opencode-go`, `vercel-ai-gateway`, `qwen-token-plan-individual-cn`, `zai-coding-cn`). For providers absent from `pi-ai`, use the established lowercase community slug (e.g. `commandcode`).
+
+| Field | Description |
+|------|------|
+| `label` | Required display name (e.g. `Command Code`, `OpenCode Go`) |
+| `kind` | Optional category: `official` (regional/official platform), `gateway` (router/aggregator), `host` (third-party inference host), `subscription` (membership/plan credits) |
+| `aliases` | Optional unique strings without `/` or whitespace, matched with ASCII case folding and globally unique across all provider IDs and aliases (e.g. `command-code` → `commandcode`, `opencode-go-plus` → `opencode-go`) |
+| `url` | Optional HTTPS link to the provider's official pricing or model documentation |
+
+### Per-Model `providers[]` and `providerOnly`
+
+- **`providers[]`**: each item carries `providerId` (must exist in top-level `providers`, unique within the model) and reuses the complete three-layer pricing structure (four unit prices + optional `dailySlots` / `contextTiers` / `timeRules`). Provider entries never carry `aliasPatterns`; model identity and provider identity remain orthogonal.
+- **`providerOnly`**: optional boolean (default `false`). Set to `true` when no official vendor price exists yet (e.g. `deepseek-v4.1-flash-fast`):
+  - Validation rules: `providers` must be non-empty, all four root costs must be `0` (kept only for backward compatibility with older consumers), and root `dailySlots` / `contextTiers` / `timeRules` must be empty.
+  - Consumer semantics: when no matching provider entry is found, consumers **must not fall back to the root `0` placeholder** and must instead report `provider-required`.
+
+### Two-Dimensional Resolution `(rawModel, rawProvider?)`
+
+1. **Normalize explicit provider**: fold `rawProvider` (ASCII case-insensitive) against top-level `providers` keys and `aliases`; if absent or unregistered (e.g. a generic collector label such as `"DSH"` or a custom proxy name), leave `canonicalProvider` unset.
+2. **Identify model & optional route prefix**:
+   - First run the global three-stage model lookup on the full `rawModel` (keeping slash-bearing model IDs such as `openrouter/free` intact).
+   - Only if unmatched and `rawModel` splits by `/` into two or more non-empty segments: when `canonicalProvider` is still unset and the first segment matches top-level `providers`, extract `canonicalProvider` and try the remaining name; if still unmatched, fall back to the final segment (stripping vendor/router prefixes such as `deepseek/` or `auto/`).
+3. **Select pricing root**: if `canonicalProvider` matches an entry in `model.providers[]`, use that provider node; otherwise return `provider-required` when `model.providerOnly` is `true`, or fall back to the model root. Evaluate the selected pricing root with the three-layer pricing rules below unchanged.
 
 ## Three-Layer Pricing (Mutually Exclusive Hit, Single Price)
 

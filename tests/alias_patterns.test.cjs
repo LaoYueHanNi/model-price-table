@@ -521,11 +521,16 @@ test('Grok 4.7 context suffix and DeepSeek V4.1 Flash dated alias resolve', () =
       assert.equal(resolveModel(variant, modelsWithoutAliases), modelId, variant);
     }
     for (const unknown of [
-      `${name}-fast`, `${name}-high`, `${name}@128k`,
+      ...(!name.endsWith('-1214') ? [`${name}-fast`] : []),
+      `${name}-high`, `${name}@128k`,
       `provider/${name}`, `${name}\n`,
     ]) {
       assert.deepEqual(patternHits(unknown), [], JSON.stringify(unknown));
       assert.equal(resolveModel(unknown, modelsWithoutAliases), null, JSON.stringify(unknown));
+    }
+    if (name.endsWith('-1214')) {
+      assert.deepEqual(patternHits(`${name}-fast`), ['deepseek-v4.1-flash-fast'], `${name}-fast`);
+      assert.equal(resolveModel(`${name}-fast`, modelsWithoutAliases), 'deepseek-v4.1-flash-fast', `${name}-fast`);
     }
   }
   for (const unknown of [
@@ -1009,4 +1014,44 @@ test('TypeSafe Jev 1.16.0 keeps separate identity from Jev 1.13', () => {
     }
   }
 });
+
+test('DeepSeek V4.1 Flash Fast stays isolated from standard V4.1 Flash and resolves 1214-fast aliases', () => {
+  for (const name of [
+    'deepseek-v4.1-flash-fast',
+    'deepseek-v41-flash-1214-fast',
+    'deepseek-v4.1-flash-1214-fast',
+    'deepseek-v4-1-flash-1214-fast',
+  ]) {
+    for (const variant of caseVariants(name)) {
+      assert.equal(resolveModel(variant), 'deepseek-v4.1-flash-fast', variant);
+      assert.equal(resolveModel(variant, modelsWithoutAliases), 'deepseek-v4.1-flash-fast', variant);
+    }
+  }
+  for (const name of [
+    'deepseek-v4.1-flash',
+    'deepseek-v4.1-flash-1214',
+    'deepseek-v4.1-flash-1017',
+    'deepseek-v4-1-flash-1214',
+  ]) {
+    for (const variant of caseVariants(name)) {
+      assert.equal(resolveModel(variant), 'deepseek-v4.1-flash', variant);
+    }
+  }
+  for (const name of [
+    'deepseek-v4.1-flash-1017-fast',
+    'deepseek-v4.1-flash-fast-high',
+    'deepseek-v4.1-flash-ultrafast',
+    'deepseek-v4-flash-0731-fast',
+    'commandcode/deepseek/deepseek-v4.1-flash-fast',
+    'deepseek-v4.1-flash-fast\n',
+    'deepseek-v4.1-flash-1214-fast\r\n',
+  ]) {
+    for (const variant of caseVariants(name)) {
+      assert.deepEqual(patternHits(variant), [], JSON.stringify(variant));
+      assert.equal(resolveModel(variant), null, JSON.stringify(variant));
+      assert.equal(resolveModel(variant, modelsWithoutAliases), null, JSON.stringify(variant));
+    }
+  }
+});
+
 

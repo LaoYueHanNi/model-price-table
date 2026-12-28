@@ -1,6 +1,6 @@
 {
-  "version": 169,
-  "updatedAt": 1798262098,
+  "version": 170,
+  "updatedAt": 1798452218,
   "currency": "RMB",
   "usdExchangeRate": 7,
   "calendars": {
@@ -71,6 +71,39 @@
         "2027-10-06",
         "2027-10-07"
       ]
+    }
+  },
+  "providers": {
+    "commandcode": {
+      "label": "Command Code",
+      "kind": "gateway",
+      "aliases": [
+        "command-code"
+      ],
+      "url": "https://commandcode.ai/models"
+    },
+    "opencode": {
+      "label": "OpenCode Console",
+      "kind": "gateway",
+      "url": "https://opencode.ai/docs/console/models/"
+    },
+    "opencode-go": {
+      "label": "OpenCode Go",
+      "kind": "subscription",
+      "aliases": [
+        "opencode-go-plus",
+        "opencode-go-teams"
+      ],
+      "url": "https://opencode.ai/docs/console/go/"
+    },
+    "vercel-ai-gateway": {
+      "label": "Vercel AI Gateway",
+      "kind": "gateway",
+      "aliases": [
+        "vercel",
+        "vercel-gateway"
+      ],
+      "url": "https://vercel.com/ai-gateway"
     }
   },
   "models": [
@@ -1165,6 +1198,114 @@
         "^deepseek-v4(\\.|-)?1-flash-(1017|1214)$"
       ],
       "family": "deepseek"
+    },
+    {
+      "modelId": "deepseek-v4.1-flash-fast",
+      "inputCostPerMillion": 0.0,
+      "outputCostPerMillion": 0.0,
+      "cacheReadCostPerMillion": 0.0,
+      "cacheCreationCostPerMillion": 0.0,
+      "dailySlots": [],
+      "contextTiers": [],
+      "timeRules": [],
+      "aliases": [],
+      "aliasPatterns": [
+        "^deepseek-v4(\\.|-)?1-flash-1214-fast$"
+      ],
+      "family": "deepseek",
+      "providerOnly": true,
+      "providers": [
+        {
+          "providerId": "commandcode",
+          "inputCostPerMillion": 1.12,
+          "outputCostPerMillion": 4.06,
+          "cacheReadCostPerMillion": 0.112,
+          "cacheCreationCostPerMillion": 0.0,
+          "dailySlots": [
+            {
+              "label": "工作日高峰时段",
+              "windows": [
+                {
+                  "startMinute": 540,
+                  "endMinute": 720
+                },
+                {
+                  "startMinute": 840,
+                  "endMinute": 1080
+                }
+              ],
+              "daysOfWeek": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "inputCostPerMillion": 2.24,
+              "outputCostPerMillion": 8.12,
+              "cacheReadCostPerMillion": 0.224,
+              "cacheCreationCostPerMillion": 0.0
+            }
+          ],
+          "contextTiers": [],
+          "timeRules": []
+        },
+        {
+          "providerId": "opencode",
+          "inputCostPerMillion": 4.2,
+          "outputCostPerMillion": 16.8,
+          "cacheReadCostPerMillion": 0.084,
+          "cacheCreationCostPerMillion": 0.0,
+          "dailySlots": [],
+          "contextTiers": [],
+          "timeRules": []
+        },
+        {
+          "providerId": "opencode-go",
+          "inputCostPerMillion": 2.1,
+          "outputCostPerMillion": 8.4,
+          "cacheReadCostPerMillion": 0.042,
+          "cacheCreationCostPerMillion": 0.0,
+          "dailySlots": [
+            {
+              "label": "工作日高峰时段",
+              "windows": [
+                {
+                  "startMinute": 540,
+                  "endMinute": 720
+                },
+                {
+                  "startMinute": 840,
+                  "endMinute": 1080
+                }
+              ],
+              "daysOfWeek": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "inputCostPerMillion": 4.2,
+              "outputCostPerMillion": 16.8,
+              "cacheReadCostPerMillion": 0.084,
+              "cacheCreationCostPerMillion": 0.0
+            }
+          ],
+          "contextTiers": [],
+          "timeRules": []
+        },
+        {
+          "providerId": "vercel-ai-gateway",
+          "inputCostPerMillion": 3.5,
+          "outputCostPerMillion": 14.0,
+          "cacheReadCostPerMillion": 0.07,
+          "cacheCreationCostPerMillion": 0.0,
+          "dailySlots": [],
+          "contextTiers": [],
+          "timeRules": []
+        }
+      ]
     },
     {
       "modelId": "deepseek-v4-pro",

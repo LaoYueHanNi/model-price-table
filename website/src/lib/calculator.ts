@@ -1,5 +1,5 @@
 import { activeContainer, costFields, slotMatches } from './pricing.ts';
-import type { Model, PricingCalendar } from './pricing.ts';
+import type { PricingCalendar, PricingRoot } from './pricing.ts';
 
 export const tokenFields = ['input', 'output', 'cacheRead', 'cacheCreation'] as const;
 export type TokenField = typeof tokenFields[number];
@@ -49,11 +49,11 @@ export function parseTokenInputs(inputs: TokenInputs): TokenUsage | undefined {
   return validUsage(usage) ? usage : undefined;
 }
 
-export function estimateCost(model: Model, usage: TokenUsage, unixSeconds: number, calendars?: Record<string, PricingCalendar>) {
+export function estimateCost(source: PricingRoot, usage: TokenUsage, unixSeconds: number, calendars?: Record<string, PricingCalendar>) {
   if (!validUsage(usage)) throw new RangeError('Token counts and their sum must be nonnegative safe integers');
   // Workloads can be cumulative; do not treat their total as one request's context.
   // Use only the active date container's base prices and its own daily schedule.
-  const container = activeContainer(model, unixSeconds);
+  const container = activeContainer(source, unixSeconds);
   const slot = (container.dailySlots ?? []).find(slot => slotMatches(slot, unixSeconds, calendars));
   const price = slot ?? container;
   const breakdown = {} as TokenUsage;

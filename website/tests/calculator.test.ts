@@ -145,3 +145,28 @@ test('cost estimates respect holiday calendars on weekday public holidays', () =
   assert.equal(estimate.total, 8);
   assert.equal(estimateCost(model, { ...zero, output: 1_000_000 }, monday, calendars).total, 20);
 });
+
+test('cost estimates operate directly on provider pricing entries with independent peak schedules', () => {
+  const peakSlot: DailySlot = {
+    label: 'peak',
+    inputCostPerMillion: 2.24,
+    outputCostPerMillion: 8.12,
+    cacheReadCostPerMillion: 0.224,
+    cacheCreationCostPerMillion: 0,
+    daysOfWeek: [1, 2, 3, 4, 5],
+    windows: [{ startMinute: 540, endMinute: 720 }, { startMinute: 840, endMinute: 1080 }],
+  };
+  const providerRoot = {
+    providerId: 'commandcode',
+    inputCostPerMillion: 1.12,
+    outputCostPerMillion: 4.06,
+    cacheReadCostPerMillion: 0.112,
+    cacheCreationCostPerMillion: 0,
+    dailySlots: [peakSlot],
+  };
+  const peakTime = Date.parse('2026-10-08T10:00:00+08:00') / 1000;
+  const offPeakTime = Date.parse('2026-10-08T12:30:00+08:00') / 1000;
+  const usage: TokenUsage = { input: 1_000_000, output: 1_000_000, cacheRead: 1_000_000, cacheCreation: 0 };
+  close(estimateCost(providerRoot, usage, peakTime).total, 2.24 + 8.12 + 0.224);
+  close(estimateCost(providerRoot, usage, offPeakTime).total, 1.12 + 4.06 + 0.112);
+});
