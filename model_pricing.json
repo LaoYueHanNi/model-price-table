@@ -1,6 +1,6 @@
 {
-  "version": 170,
-  "updatedAt": 1798452218,
+  "version": 171,
+  "updatedAt": 1798789677,
   "currency": "RMB",
   "usdExchangeRate": 7,
   "calendars": {
@@ -3341,6 +3341,30 @@
         "^grok-4\\.7-fast(-(low|medium|high|xhigh))?$",
         "^grok-4\\.7(-(low|medium|high|xhigh))?-fast$",
         "^cursor-grok-4\\.7(-(low|medium|high|xhigh))?-fast$"
+      ],
+      "family": "spacex-ai"
+    },
+    {
+      "modelId": "grok-5",
+      "inputCostPerMillion": 14.0,
+      "outputCostPerMillion": 42.0,
+      "cacheReadCostPerMillion": 1.4,
+      "cacheCreationCostPerMillion": 0.0,
+      "dailySlots": [],
+      "contextTiers": [
+        {
+          "threshold": 256000,
+          "inputCostPerMillion": 28.0,
+          "outputCostPerMillion": 84.0,
+          "cacheReadCostPerMillion": 2.8,
+          "cacheCreationCostPerMillion": 0.0
+        }
+      ],
+      "timeRules": [],
+      "aliases": [],
+      "aliasPatterns": [
+        "^grok-5(-(low|medium|high|max))?$",
+        "^grok-5-beta(-(low|medium|high|max))?$"
       ],
       "family": "spacex-ai"
     },
